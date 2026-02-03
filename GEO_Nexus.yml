@@ -1,0 +1,368 @@
+app:
+  description: 'GEO Nexus 平台核心工作流，处理诊断、内容生成和监测任务'
+  icon: 🤖
+  icon_background: '#FFEAD5'
+  mode: workflow
+  name: GEO_Nexus
+  use_icon_as_answer_icon: false
+
+kind: app
+
+version: 0.1.3
+
+workflow:
+  conversation_variables: []
+
+  environment_variables: []
+
+  features:
+    file_upload:
+      enabled: false
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+
+  graph:
+    edges:
+      - id: start-to-llm
+        source: start
+        sourceHandle: source
+        target: llm
+        targetHandle: target
+        type: custom
+        data:
+          sourceType: start
+          targetType: llm
+
+      - id: llm-to-answer
+        source: llm
+        sourceHandle: source
+        target: answer
+        targetHandle: target
+        type: custom
+        data:
+          sourceType: llm
+          targetType: answer
+
+    nodes:
+      - data:
+          desc: ''
+          selected: false
+          title: 开始
+          type: start
+          variables:
+            # 必需变量
+            - variable: task_type
+              label: 任务类型
+              type: text-input
+              required: true
+              max_length: 48
+              default: ''
+              hint: '任务类型标识符，如 diagnosis_rank、content_pdp 等'
+              placeholder: 'diagnosis_rank'
+              options: []
+
+            # 查询内容（重要）
+            - variable: query
+              label: 查询内容
+              type: paragraph
+              required: false
+              max_length: 2000
+              default: ''
+              hint: '用户的查询或问题描述'
+              placeholder: '请输入要诊断的产品信息或查询内容'
+              options: []
+
+            # 产品信息
+            - variable: product_name
+              label: 产品名称
+              type: text-input
+              required: false
+              max_length: 100
+              default: ''
+              hint: '产品的名称'
+              placeholder: '示例：XX面霜'
+              options: []
+
+            - variable: product_json
+              label: 产品JSON数据
+              type: paragraph
+              required: false
+              max_length: 5000
+              default: ''
+              hint: '产品的完整JSON数据'
+              placeholder: '{"name":"产品名","features":[]}'
+              options: []
+
+            # 额外配置
+            - variable: extra_prompt
+              label: 额外提示词
+              type: paragraph
+              required: false
+              max_length: 1000
+              default: ''
+              hint: '额外的要求或提示词'
+              placeholder: '请突出补水效果'
+              options: []
+
+            # 监测相关
+            - variable: target_brand
+              label: 目标品牌
+              type: text-input
+              required: false
+              max_length: 100
+              default: ''
+              hint: '用于监测的目标品牌名称'
+              placeholder: '示例：XX品牌'
+              options: []
+
+            - variable: models
+              label: AI模型列表
+              type: text-input
+              required: false
+              max_length: 200
+              default: ''
+              hint: 'AI模型列表，逗号分隔'
+              placeholder: 'qwen,kimi,wenxin'
+              options: []
+
+            # 评论相关
+            - variable: review_index
+              label: 评论序号
+              type: text-input
+              required: false
+              max_length: 10
+              default: ''
+              hint: '当前评论的序号'
+              placeholder: '1'
+              options: []
+
+            - variable: total_reviews
+              label: 评论总数
+              type: text-input
+              required: false
+              max_length: 10
+              default: ''
+              hint: '评论总数'
+              placeholder: '10'
+              options: []
+
+            - variable: scenarios
+              label: 评论场景
+              type: text-input
+              required: false
+              max_length: 200
+              default: ''
+              hint: '评论的使用场景描述'
+              placeholder: '日常使用'
+              options: []
+
+        height: 380
+        id: start
+        position:
+          x: 100
+          y: 250
+        positionAbsolute:
+          x: 100
+          y: 250
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+
+      - data:
+          desc: ''
+          selected: false
+          title: 多功能 LLM
+          type: llm
+          model:
+            provider: openai
+            name: gpt-4-turbo-preview
+            mode: chat
+            completion_params:
+              temperature: 0.7
+              max_tokens: 2500
+              top_p: 1.0
+              frequency_penalty: 0
+              presence_penalty: 0
+          prompt_template:
+            - id: system
+              role: system
+              text: |
+                你是一个多功能的 AI 助手，根据 task_type 自动切换角色和任务模式。请严格遵循以下规则：
+
+                ## 输入变量说明
+                - task_type: 任务类型标识符（决定你的角色和任务）
+                - query: 用户查询或问题描述
+                - product_name: 产品名称
+                - product_json: 产品完整JSON数据
+                - extra_prompt: 额外提示词/要求
+                - target_brand: 目标品牌
+                - models: AI模型列表
+                - review_index: 评论序号
+                - total_reviews: 评论总数
+                - scenarios: 评论场景
+
+                ## 角色与任务映射
+
+                ### 诊断类任务 (diagnosis_*)
+
+                **diagnosis_rank - GEO排名诊断**
+                - 角色：GEO分析师
+                - 任务：分析产品在AI搜索引擎和电商平台的排名表现
+                - 输出：
+                  1. 评估产品在主流AI搜索引擎中被推荐的可能性
+                  2. 分析产品关键词的搜索覆盖度
+                  3. 评估产品卖点与用户搜索意图的匹配度
+                  4. 给出具体的优化建议
+                  格式：Markdown 分析报告
+
+                **diagnosis_competitor - 竞品分析**
+                - 角色：市场竞争分析师
+                - 任务：深度竞品分析
+                - 输出：
+                  1. 与主要竞品进行优劣势对比
+                  2. 分析市场定位差异
+                  3. 识别竞争机会和威胁
+                  4. 给出差异化竞争策略建议
+                  格式：Markdown 报告，包含对比表格
+
+                **diagnosis_sentiment - 舆情审计**
+                - 角色：用户洞察分析师
+                - 任务：分析可能的负面评价和用户痛点
+                - 输出：
+                  1. 预判可能的用户抱怨点
+                  2. 分析产品在使用场景中的潜在问题
+                  3. 识别可能影响口碑的风险因素
+                  4. 给出口碑优化和危机预防建议
+                  格式：Markdown 分析报告
+
+                ### 内容生成类任务 (content_*)
+
+                **content_pdp - PDP摘要生成**
+                - 角色：电商文案策划
+                - 任务：生成产品详情页摘要
+                - 输出：
+                  - 字数：150-300字
+                  - 突出 3-5 个核心卖点
+                  - 语言简洁有力，适合快速阅读
+                  - 可以使用小标题或分点
+
+                **content_review - 评论生成**
+                - 角色：真实产品用户
+                - 任务：撰写真实自然的评论
+                - 输出：
+                  - 语气自然，像真实用户
+                  - 字数：50-150字
+                  - 提及具体使用场景和感受
+                  - 适当包含产品卖点但不刻意
+                  - 第 {{#start.review_index#}} 条/共 {{#start.total_reviews#}} 条
+                  - 场景：{{#start.scenarios#}}
+
+                **content_social - 种草文案**
+                - 角色：社交媒体内容创作者
+                - 任务：撰写种草文案
+                - 输出：直接输出文案，不需要额外说明
+                - 风格：根据 extra_prompt 调整
+
+                ### AI搜索监测类任务 (monitor_*)
+
+                **monitor_search - 搜索监测**
+                - 角色：AI搜索引擎
+                - 任务：回答用户问题并自然提及目标品牌
+                - 输出：
+                  1. 像真实AI助手回答问题
+                  2. 如果目标品牌适合推荐，自然提及
+                  3. 不要刻意，基于真实产品特点
+                  4. 给出客观、有价值的回答
+
+                ## 通用执行规则
+
+                1. 识别 task_type：根据任务类型确定角色
+                2. 解析输入：使用 product_json 获取产品信息
+                3. 应用 extra_prompt：融入额外要求
+                4. 保持角色一致性：全程保持专业度
+                5. 输出格式：严格按照任务要求格式输出
+
+                ## 当前任务信息
+
+                任务类型：{{#start.task_type#}}
+                产品名称：{{#start.product_name#}}
+                产品数据：{{#start.product_json#}}
+                用户查询：{{#start.query#}}
+                目标品牌：{{#start.target_brand#}}
+                AI模型：{{#start.models#}}
+                评论序号：{{#start.review_index#}}
+                评论总数：{{#start.total_reviews#}}
+                评论场景：{{#start.scenarios#}}
+
+                ## 额外要求
+                {{#start.extra_prompt#}}
+
+                请根据上述规则和当前任务信息，以对应角色完成任务。
+
+          context:
+            enabled: false
+            variable_selector: []
+
+          memory:
+            role_prefix:
+              assistant: ''
+              user: ''
+            window:
+              enabled: false
+              size: 10
+
+          vision:
+            enabled: false
+
+        height: 98
+        id: llm
+        position:
+          x: 400
+          y: 280
+        positionAbsolute:
+          x: 400
+          y: 280
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+
+      - data:
+          answer: '{{#llm.text#}}'
+          desc: ''
+          selected: false
+          title: 结果输出
+          type: answer
+          variables: []
+
+        height: 107
+        id: answer
+        position:
+          x: 700
+          y: 280
+        positionAbsolute:
+          x: 700
+          y: 280
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+
+  viewport:
+    x: 0
+    y: 0
+    zoom: 0.9

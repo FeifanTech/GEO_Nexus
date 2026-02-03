@@ -38,7 +38,7 @@ import {
 } from "recharts";
 
 export default function ReportPage() {
-  const { products } = useProductStore();
+  const { products, fetchProducts } = useProductStore();
   const { getTasksByStatus } = useMonitorStore();
   const { queries } = useQueryStore();
 
@@ -49,6 +49,14 @@ export default function ReportPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Load products from database on mount
+  useEffect(() => {
+    if (mounted) {
+      fetchProducts();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted]);
 
   const handlePrint = () => {
     window.print();

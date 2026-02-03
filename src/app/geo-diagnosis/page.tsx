@@ -74,7 +74,7 @@ const DIAGNOSIS_MODES = [
 type DiagnosisMode = (typeof DIAGNOSIS_MODES)[number]["id"];
 
 export default function GeoDiagnosisPage() {
-  const { products } = useProductStore();
+  const { products, fetchProducts } = useProductStore();
   const { addRecord, getRecentRecords, deleteRecord } = useDiagnosisStore();
   const { settings } = useSettingsStore();
   const { toast } = useToast();
@@ -88,7 +88,7 @@ export default function GeoDiagnosisPage() {
   const [error, setError] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | undefined>();
   const [showHistory, setShowHistory] = useState(false);
-  
+
   // Get history records
   const recentDiagnoses = mounted ? getRecentRecords(10) : [];
 
@@ -96,6 +96,14 @@ export default function GeoDiagnosisPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Load products from database on mount
+  useEffect(() => {
+    if (mounted) {
+      fetchProducts();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted]);
 
   // Auto-scroll to bottom when content updates
   useEffect(() => {

@@ -53,7 +53,7 @@ interface ActivityItem {
 }
 
 export default function DashboardPage() {
-  const { products } = useProductStore();
+  const { products, fetchProducts } = useProductStore();
   const { tasks: workflowTasks } = useTaskStore();
   const { tasks: monitorTasks, getRecentTasks: getRecentMonitorTasks } = useMonitorStore();
   const { queries } = useQueryStore();
@@ -65,6 +65,14 @@ export default function DashboardPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Load products from database on mount
+  useEffect(() => {
+    if (mounted) {
+      fetchProducts();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted]);
 
   // Optimized state update handlers
   const handleProductChange = useCallback((value: string) => {

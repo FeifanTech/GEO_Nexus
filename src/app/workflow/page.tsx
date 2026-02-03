@@ -51,7 +51,7 @@ export default function WorkflowPage() {
   const { toast } = useToast();
   const { tasks, addTask, updateTask, deleteTask, addChecklistItem, toggleChecklistItem, deleteChecklistItem } =
     useTaskStore();
-  const { products } = useProductStore();
+  const { products, fetchProducts } = useProductStore();
 
   const [mounted, setMounted] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -74,6 +74,14 @@ export default function WorkflowPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Load products from database on mount
+  useEffect(() => {
+    if (mounted) {
+      fetchProducts();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted]);
 
   // Reset form
   const resetForm = () => {

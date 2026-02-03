@@ -59,7 +59,7 @@ import {
 
 export default function SettingsPage() {
   const { settings, updateSettings, resetSettings } = useSettingsStore();
-  const { products } = useProductStore();
+  const { products, fetchProducts } = useProductStore();
   const { tasks: monitorTasks } = useMonitorStore();
   const { records: diagnosisRecords } = useDiagnosisStore();
   const { records: contentRecords } = useContentStore();
@@ -72,13 +72,21 @@ export default function SettingsPage() {
   const [showApiKey, setShowApiKey] = useState(false);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [clearDataDialogOpen, setClearDataDialogOpen] = useState(false);
-  
+
   // Local form state
   const [formData, setFormData] = useState(settings);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Load products from database on mount
+  useEffect(() => {
+    if (mounted) {
+      fetchProducts();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted]);
 
   useEffect(() => {
     setFormData(settings);

@@ -110,7 +110,7 @@ interface GeneratedReview {
 }
 
 export default function ContentFactoryPage() {
-  const { products } = useProductStore();
+  const { products, fetchProducts } = useProductStore();
   const { addRecord, getRecentRecords, deleteRecord } = useContentStore();
   const { settings } = useSettingsStore();
   const { toast } = useToast();
@@ -132,7 +132,7 @@ export default function ContentFactoryPage() {
 
   // Social post settings
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformStyle>("xiaohongshu");
-  
+
   // Content history
   const recentContent = mounted ? getRecentRecords(10) : [];
 
@@ -140,6 +140,14 @@ export default function ContentFactoryPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Load products from database on mount
+  useEffect(() => {
+    if (mounted) {
+      fetchProducts();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted]);
 
   // Get selected product
   const selectedProduct = products.find((p) => p.id === selectedProductId);

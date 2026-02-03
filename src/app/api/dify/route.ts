@@ -32,9 +32,9 @@ type AppType = "workflow" | "chat" | "completion";
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 function getAppType(_taskType: string): AppType {
-  // 默认使用 Workflow 模式（适用于所有任务类型）
-  // Workflow 更灵活，支持复杂的任务流程
-  return "workflow";
+  // 使用 Workflow 模式匹配 GEO_Nexus.yml
+  // 如果你的 Dify 应用是 Chatflow 类型，改为 "chat"
+  return "chat";  // 临时改为 chat 模式，支持 Chatflow/Agent 应用
 }
 
 function getEndpoint(appType: AppType): string {

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useProductStore } from "@/store/useProductStore";
 import { useContentStore } from "@/store/useContentStore";
+import { useSettingsStore } from "@/store/useSettingsStore";
 import { generateContent, createStreamHandler } from "@/lib/dify-client";
 import { ContentType, CONTENT_TYPE_CONFIG } from "@/types/content";
 import { Button } from "@/components/ui/button";
@@ -111,6 +112,7 @@ interface GeneratedReview {
 export default function ContentFactoryPage() {
   const { products } = useProductStore();
   const { addRecord, getRecentRecords, deleteRecord } = useContentStore();
+  const { settings } = useSettingsStore();
   const { toast } = useToast();
 
   const [mounted, setMounted] = useState(false);
@@ -168,6 +170,16 @@ export default function ContentFactoryPage() {
       return;
     }
 
+    // 检查 API Key 配置
+    if (!settings.difyApiKey) {
+      toast({
+        title: "未配置 API Key",
+        description: "请先在设置页面配置 Dify API Key",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsGenerating(true);
     setGeneratedContent("");
     setError(null);
@@ -186,6 +198,9 @@ export default function ContentFactoryPage() {
             extra_prompt: extraPrompt,
           },
           user: `user-${Date.now()}`,
+          // 传递设置中的 API Key 和 Base URL
+          dify_api_key: settings.difyApiKey,
+          dify_base_url: settings.difyBaseUrl,
         },
         createStreamHandler(
           setGeneratedContent,
@@ -249,6 +264,16 @@ export default function ContentFactoryPage() {
       return;
     }
 
+    // 检查 API Key 配置
+    if (!settings.difyApiKey) {
+      toast({
+        title: "未配置 API Key",
+        description: "请先在设置页面配置 Dify API Key",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsGenerating(true);
     setGeneratedReviews([]);
     setCurrentReviewIndex(0);
@@ -288,6 +313,9 @@ export default function ContentFactoryPage() {
               scenarios: scenarioNames,
             },
             user: `user-${Date.now()}-${i}`,
+            // 传递设置中的 API Key 和 Base URL
+            dify_api_key: settings.difyApiKey,
+            dify_base_url: settings.difyBaseUrl,
           },
           {
             onMessage: (chunk) => {

@@ -228,11 +228,11 @@ npx shadcn@latest add [component-name]
 
 | 文档 | 说明 |
 |------|------|
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | 系统技术架构详解 |
-| [ANTD_INTEGRATION.md](./ANTD_INTEGRATION.md) | Ant Design 集成指南 |
-| [DIFY_CONFIG.md](./DIFY_CONFIG.md) | Dify 应用配置指南 |
-| [DEV_NOTES.md](./DEV_NOTES.md) | 开发笔记与变更记录 |
-| [PRD_PHASE2.md](./PRD_PHASE2.md) | 第二阶段需求规划 |
+| [ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 系统技术架构详解 |
+| [ANTD_INTEGRATION.md](./docs/ANTD_INTEGRATION.md) | Ant Design 集成指南 |
+| [DIFY_CONFIG.md](./docs/DIFY_CONFIG.md) | Dify 应用配置指南 |
+| [DEV_NOTES.md](./docs/DEV_NOTES.md) | 开发笔记与变更记录 |
+| [PRD_PHASE2.md](./docs/PRD_PHASE2.md) | 第二阶段需求规划 |
 
 ---
 
@@ -244,7 +244,7 @@ GEO Nexus 使用 [Dify](https://dify.ai/) 作为 AI 引擎。你需要：
 2. 配置条件分支处理不同的 `task_type`
 3. 将 API Key 添加到 `.env.local`
 
-详细配置说明请参考 [DIFY_CONFIG.md](./DIFY_CONFIG.md)
+详细配置说明请参考 [DIFY_CONFIG.md](./docs/DIFY_CONFIG.md)
 
 ---
 
@@ -263,7 +263,7 @@ GEO Nexus 使用 [Dify](https://dify.ai/) 作为 AI 引擎。你需要：
 - [ ] 数据分析增强
 - [ ] API 开放平台
 
-详见 [PRD_PHASE2.md](./PRD_PHASE2.md)
+详见 [PRD_PHASE2.md](./docs/PRD_PHASE2.md)
 
 ---
 

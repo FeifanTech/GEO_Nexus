@@ -317,7 +317,7 @@ git merge feat/your-feature-name --no-ff
 
 - [CONTRIBUTING.md](./CONTRIBUTING.md) - 开发贡献指南
 - [.ai-development-rules.md](./.ai-development-rules.md) - AI 开发规范
-- [README.md](./README.md) - 项目文档
+- [README.md](../README.md) - 项目文档
 - [ARCHITECTURE.md](./ARCHITECTURE.md) - 架构文档
 
 ---

@@ -647,7 +647,7 @@ data: {"event":"message_end","metadata":{...}}
 - [Recharts 图表库](https://recharts.org/)
 
 ### 项目文档
-- [README.md](./README.md) - 项目说明
+- [README.md](../README.md) - 项目说明
 - [DEV_NOTES.md](./DEV_NOTES.md) - 开发笔记
 - [DIFY_CONFIG.md](./DIFY_CONFIG.md) - Dify 配置
 - [PRD_PHASE2.md](./PRD_PHASE2.md) - 第二阶段需求

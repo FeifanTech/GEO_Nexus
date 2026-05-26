@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession, signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
@@ -18,6 +19,7 @@ import {
   Settings,
   Menu,
   X,
+  LogOut,
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
@@ -81,6 +83,7 @@ const toolsNavigation = [
 
 export function Sidebar() {
   const pathname = usePathname();
+  const { data: session } = useSession();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Close mobile menu handlers with useCallback
@@ -108,32 +111,35 @@ export function Sidebar() {
     return () => document.removeEventListener("keydown", handleEscape);
   }, []);
 
-  const renderNavItem = useCallback((item: { name: string; href: string; icon: React.ElementType }) => {
-    const isActive = pathname === item.href;
-    return (
-      <Link
-        key={item.name}
-        href={item.href}
-        prefetch={true}
-        className={cn(
-          "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-150",
-          "hover:translate-x-1 active:scale-95",
-          isActive
-            ? "bg-blue-50 text-blue-700"
-            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-        )}
-        onClick={closeMobileMenu}
-      >
-        <item.icon
+  const renderNavItem = useCallback(
+    (item: { name: string; href: string; icon: React.ElementType }) => {
+      const isActive = pathname === item.href;
+      return (
+        <Link
+          key={item.name}
+          href={item.href}
+          prefetch={true}
           className={cn(
-            "h-5 w-5 flex-shrink-0",
-            isActive ? "text-blue-600" : "text-slate-400"
+            "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-150",
+            "hover:translate-x-1 active:scale-95",
+            isActive
+              ? "bg-blue-50 text-blue-700"
+              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
           )}
-        />
-        {item.name}
-      </Link>
-    );
-  }, [pathname, closeMobileMenu]);
+          onClick={closeMobileMenu}
+        >
+          <item.icon
+            className={cn(
+              "h-5 w-5 flex-shrink-0",
+              isActive ? "text-blue-600" : "text-slate-400"
+            )}
+          />
+          {item.name}
+        </Link>
+      );
+    },
+    [pathname, closeMobileMenu]
+  );
 
   const SidebarContent = () => (
     <>
@@ -143,9 +149,7 @@ export function Sidebar() {
           <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-blue-600 shadow-md">
             <Globe className="w-6 h-6 text-white" />
           </div>
-          <span className="text-xl font-bold text-slate-900">
-            GEO Nexus
-          </span>
+          <span className="text-xl font-bold text-slate-900">GEO Nexus</span>
         </div>
         {/* Mobile close button */}
         <Button
@@ -198,20 +202,41 @@ export function Sidebar() {
           )}
           onClick={closeMobileMenu}
         >
-          <Settings className={cn(
-            "h-5 w-5 flex-shrink-0",
-            pathname === "/settings" ? "text-blue-600" : "text-slate-400"
-          )} />
+          <Settings
+            className={cn(
+              "h-5 w-5 flex-shrink-0",
+              pathname === "/settings" ? "text-blue-600" : "text-slate-400"
+            )}
+          />
           系统设置
         </Link>
         <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-100">
           <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-blue-100">
-            <span className="text-sm font-bold text-blue-600">用</span>
+            <span className="text-sm font-bold text-blue-600">
+              {(
+                session?.user?.name?.[0] ||
+                session?.user?.email?.[0] ||
+                "U"
+              ).toUpperCase()}
+            </span>
           </div>
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold text-slate-900">用户</span>
-            <span className="text-xs text-slate-600">user@example.com</span>
+          <div className="flex flex-col flex-1 min-w-0">
+            <span className="text-sm font-semibold text-slate-900 truncate">
+              {session?.user?.name || "用户"}
+            </span>
+            <span className="text-xs text-slate-600 truncate">
+              {session?.user?.email}
+            </span>
           </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            onClick={() => signOut({ callbackUrl: "/login" })}
+            aria-label="退出登录"
+          >
+            <LogOut className="h-4 w-4" />
+          </Button>
         </div>
       </div>
     </>
@@ -225,9 +250,7 @@ export function Sidebar() {
           <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600">
             <Globe className="w-5 h-5 text-white" />
           </div>
-          <span className="text-lg font-bold text-slate-900">
-            GEO Nexus
-          </span>
+          <span className="text-lg font-bold text-slate-900">GEO Nexus</span>
         </div>
         <Button
           variant="ghost"

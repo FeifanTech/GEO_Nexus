@@ -1,21 +1,22 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { getTempUserId } from '@/lib/auth-temp';
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getUserIdOrNull, unauthorizedResponse } from "@/lib/api-auth";
 
 export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    const userId = await getTempUserId();
+    const userId = await getUserIdOrNull();
     const body = await request.json();
+    if (!userId) return unauthorizedResponse();
 
     const existing = await prisma.searchQuery.findFirst({
       where: { id: params.id, userId },
     });
 
     if (!existing) {
-      return NextResponse.json({ error: '问题不存在' }, { status: 404 });
+      return NextResponse.json({ error: "问题不存在" }, { status: 404 });
     }
 
     const query = await prisma.searchQuery.update({
@@ -31,8 +32,8 @@ export async function PUT(
 
     return NextResponse.json(query);
   } catch (error) {
-    console.error('更新问题失败:', error);
-    return NextResponse.json({ error: '更新问题失败' }, { status: 500 });
+    console.error("更新问题失败:", error);
+    return NextResponse.json({ error: "更新问题失败" }, { status: 500 });
   }
 }
 
@@ -41,14 +42,15 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
-    const userId = await getTempUserId();
+    const userId = await getUserIdOrNull();
 
+    if (!userId) return unauthorizedResponse();
     const existing = await prisma.searchQuery.findFirst({
       where: { id: params.id, userId },
     });
 
     if (!existing) {
-      return NextResponse.json({ error: '问题不存在' }, { status: 404 });
+      return NextResponse.json({ error: "问题不存在" }, { status: 404 });
     }
 
     await prisma.searchQuery.delete({
@@ -57,7 +59,7 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('删除问题失败:', error);
-    return NextResponse.json({ error: '删除问题失败' }, { status: 500 });
+    console.error("删除问题失败:", error);
+    return NextResponse.json({ error: "删除问题失败" }, { status: 500 });
   }
 }

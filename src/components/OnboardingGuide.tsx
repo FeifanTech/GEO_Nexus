@@ -20,11 +20,13 @@ import {
   Sparkles,
   Globe,
 } from "lucide-react";
+import { useSettingsStore } from "@/store/useSettingsStore";
 
 const ONBOARDING_STEPS = [
   {
     title: "欢迎使用 GEO Nexus",
-    description: "GEO Nexus 是您的 AI 搜索优化智能平台，帮助您提升品牌在 AI 搜索引擎中的表现。",
+    description:
+      "GEO Nexus 是您的 AI 搜索优化智能平台，帮助您提升品牌在 AI 搜索引擎中的表现。",
     icon: Globe,
     color: "bg-slate-700",
   },
@@ -51,7 +53,8 @@ const ONBOARDING_STEPS = [
   },
   {
     title: "第四步：监测排名",
-    description: "在「AI 监测」中创建监测任务，持续追踪品牌在各大 AI 搜索引擎的排名。",
+    description:
+      "在「AI 监测」中创建监测任务，持续追踪品牌在各大 AI 搜索引擎的排名。",
     icon: Radar,
     color: "bg-orange-600",
     action: "/ai-monitor",
@@ -65,23 +68,19 @@ const ONBOARDING_STEPS = [
   },
 ];
 
-const STORAGE_KEY = "geo-nexus-onboarding-completed";
-
 export function OnboardingGuide() {
+  const { onboardingCompleted, setOnboardingCompleted } = useSettingsStore();
   const [isOpen, setIsOpen] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
 
   useEffect(() => {
-    // Check if onboarding has been completed
-    const completed = localStorage.getItem(STORAGE_KEY);
-    if (!completed) {
-      // Delay showing the dialog for better UX
+    if (!onboardingCompleted) {
       const timer = setTimeout(() => {
         setIsOpen(true);
       }, 1000);
       return () => clearTimeout(timer);
     }
-  }, []);
+  }, [onboardingCompleted]);
 
   const handleNext = () => {
     if (currentStep < ONBOARDING_STEPS.length - 1) {
@@ -98,12 +97,12 @@ export function OnboardingGuide() {
   };
 
   const handleComplete = () => {
-    localStorage.setItem(STORAGE_KEY, "true");
+    void setOnboardingCompleted(true);
     setIsOpen(false);
   };
 
   const handleSkip = () => {
-    localStorage.setItem(STORAGE_KEY, "true");
+    void setOnboardingCompleted(true);
     setIsOpen(false);
   };
 
@@ -119,9 +118,9 @@ export function OnboardingGuide() {
             <Badge variant="outline" className="font-normal">
               {currentStep + 1} / {ONBOARDING_STEPS.length}
             </Badge>
-            <Button 
-              variant="ghost" 
-              size="sm" 
+            <Button
+              variant="ghost"
+              size="sm"
               className="text-slate-400"
               onClick={handleSkip}
             >
@@ -133,22 +132,20 @@ export function OnboardingGuide() {
         <div className="py-6">
           {/* Icon */}
           <div className="flex justify-center mb-6">
-            <div className={`
+            <div
+              className={`
               flex items-center justify-center w-20 h-20 rounded-full
               ${step.color}
-            `}>
+            `}
+            >
               <Icon className="h-10 w-10 text-white" />
             </div>
           </div>
 
           {/* Content */}
           <div className="text-center">
-            <DialogTitle className="text-xl mb-3">
-              {step.title}
-            </DialogTitle>
-            <p className="text-slate-500">
-              {step.description}
-            </p>
+            <DialogTitle className="text-xl mb-3">{step.title}</DialogTitle>
+            <p className="text-slate-500">{step.description}</p>
           </div>
 
           {/* Progress dots */}
@@ -161,8 +158,8 @@ export function OnboardingGuide() {
                   index === currentStep
                     ? "w-6 bg-slate-900"
                     : index < currentStep
-                    ? "bg-slate-400"
-                    : "bg-slate-200"
+                      ? "bg-slate-400"
+                      : "bg-slate-200"
                 }`}
               />
             ))}
@@ -177,10 +174,7 @@ export function OnboardingGuide() {
           >
             上一步
           </Button>
-          <Button
-            onClick={handleNext}
-            className={`gap-2 ${step.color}`}
-          >
+          <Button onClick={handleNext} className={`gap-2 ${step.color}`}>
             {isLastStep ? (
               <>
                 <Sparkles className="h-4 w-4" />

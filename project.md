@@ -26,7 +26,7 @@
 | 0 | project.md、README、分支 | ✅ 完成 | 2026-05-26 |
 | 1 | NextAuth、注册、middleware、API 鉴权 | ✅ 完成 | 2026-05-26 |
 | 2 | 全部 Store → API，移除 persist | ✅ 完成 | 2026-05-26 |
-| 3 | Dify Workflow 对齐 | ⬜ 待开始 | |
+| 3 | Dify Workflow 对齐 | ✅ 完成 | 2026-05-26 |
 | 4 | 种子数据、通用部署说明、交付清单 | ⬜ 待开始 | |
 
 ---
@@ -65,9 +65,11 @@
 - [x] 设置页「清除数据」→ `DELETE /api/user/data`
 
 ### Phase 3 — Dify
-- [ ] `route.ts` 固定 `workflow` + `/workflows/run`
-- [ ] 从 DB 读取 `difyApiKey` / `difyBaseUrl`（禁止前端传 Key 为主路径）
-- [ ] 三类任务联调通过
+- [x] `route.ts` 固定 `workflow` + `/workflows/run`
+- [x] 从 DB 读取 `difyApiKey` / `difyBaseUrl`（`src/lib/dify-config.ts`）
+- [x] 流式解析支持 `text_chunk` / `workflow_finished`
+- [x] 前端不再向 `/api/dify` 传递 API Key
+- [ ] 三类任务联调通过（需在已导入 `GEO_Nexus.yml` 的 Dify 环境实测）
 
 ### Phase 4 — 交付
 - [ ] `scripts/seed.ts` 演示数据
@@ -137,3 +139,16 @@ DIFY_API_BASE_URL=https://api.dify.ai/v1
 | 2026-05-26 | 创建 `project.md`，确认需求，开工 `feat/first-customer-delivery` |
 | 2026-05-26 | 提交 d4b64f2：NextAuth、Store 迁 API、project.md |
 | 2026-05-26 | **Phase 1 收尾**：删 auth-temp、middleware API 401、Dify 鉴权、设置页清库走 API、build 通过 |
+| 2026-05-26 | **Phase 3**：Dify Workflow 模式、服务端读 Key、`dify-workflow` 流式解析 |
+
+---
+
+## 十、Phase 3 联调检查（Dify 控制台）
+
+1. 导入根目录 `GEO_Nexus.yml`（`mode: workflow`）
+2. 在「系统设置」保存该应用的 API Key
+3. 验证三类任务：
+   - GEO 诊断：`diagnosis_rank` / `diagnosis_competitor` / `diagnosis_sentiment`
+   - 内容工厂：`content_pdp` / `content_review` / `content_social`
+   - AI 监测：`monitor_search`
+4. 开始节点须包含变量：`task_type`、`query` 及 `GEO_Nexus.yml` 中其余字段

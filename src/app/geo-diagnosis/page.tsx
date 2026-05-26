@@ -86,7 +86,6 @@ export default function GeoDiagnosisPage() {
   const [diagnosisResult, setDiagnosisResult] = useState("");
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [conversationId, setConversationId] = useState<string | undefined>();
   const [showHistory, setShowHistory] = useState(false);
 
   // Get history records
@@ -172,17 +171,11 @@ export default function GeoDiagnosisPage() {
             product_name: selectedProduct.name,
             product_json: productJson,
           },
-          conversation_id: conversationId,
-          // 传递设置中的 API Key 和 Base URL
-          dify_api_key: settings.difyApiKey,
-          dify_base_url: settings.difyBaseUrl,
         },
         createStreamHandler(
           setDiagnosisResult,
           (fullContent, newConversationId) => {
             setIsRunning(false);
-            setConversationId(newConversationId);
-            
             // Save to history
             addRecord({
               productId: selectedProduct.id,
@@ -192,7 +185,7 @@ export default function GeoDiagnosisPage() {
               result: fullContent,
               conversationId: newConversationId,
             });
-            
+
             toast({
               title: "诊断完成",
               description: `${currentMode.name}分析已完成，结果已保存到历史记录`,
@@ -225,7 +218,6 @@ export default function GeoDiagnosisPage() {
   const handleReset = () => {
     setDiagnosisResult("");
     setError(null);
-    setConversationId(undefined);
   };
 
   if (!mounted) {
@@ -286,11 +278,13 @@ export default function GeoDiagnosisPage() {
           {selectedProduct && (
             <div className="mt-4 p-3 bg-slate-50 rounded-lg">
               <div className="flex flex-wrap gap-2 mb-2">
-                {selectedProduct.selling_points.slice(0, 4).map((point, idx) => (
-                  <Badge key={idx} variant="outline" className="text-xs">
-                    {point}
-                  </Badge>
-                ))}
+                {selectedProduct.selling_points
+                  .slice(0, 4)
+                  .map((point, idx) => (
+                    <Badge key={idx} variant="outline" className="text-xs">
+                      {point}
+                    </Badge>
+                  ))}
                 {selectedProduct.selling_points.length > 4 && (
                   <Badge variant="outline" className="text-xs">
                     +{selectedProduct.selling_points.length - 4} 更多
@@ -412,8 +406,8 @@ export default function GeoDiagnosisPage() {
                       {isRunning
                         ? "AI 正在分析中..."
                         : diagnosisResult
-                        ? "分析完成"
-                        : "点击开始诊断查看结果"}
+                          ? "分析完成"
+                          : "点击开始诊断查看结果"}
                     </CardDescription>
                   </div>
                   {isRunning && (
@@ -483,7 +477,7 @@ export default function GeoDiagnosisPage() {
 
       {/* Diagnosis History Section */}
       <Card className="mt-6 bg-white border-slate-200 shadow-sm">
-        <CardHeader 
+        <CardHeader
           className="cursor-pointer"
           onClick={() => setShowHistory(!showHistory)}
         >
@@ -503,11 +497,9 @@ export default function GeoDiagnosisPage() {
               )}
             </Button>
           </div>
-          <CardDescription>
-            查看过往的诊断记录
-          </CardDescription>
+          <CardDescription>查看过往的诊断记录</CardDescription>
         </CardHeader>
-        
+
         {showHistory && (
           <CardContent>
             {recentDiagnoses.length > 0 ? (
@@ -515,17 +507,19 @@ export default function GeoDiagnosisPage() {
                 {recentDiagnoses.map((record) => {
                   const typeConfig = DIAGNOSIS_TYPE_CONFIG[record.type];
                   return (
-                    <div 
-                      key={record.id} 
+                    <div
+                      key={record.id}
                       className="p-4 border rounded-lg hover:bg-slate-50 transition-colors"
                     >
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex items-center gap-2">
                           <span className="text-xl">{typeConfig.icon}</span>
                           <div>
-                            <span className="font-medium">{record.productName}</span>
-                            <Badge 
-                              variant="outline" 
+                            <span className="font-medium">
+                              {record.productName}
+                            </span>
+                            <Badge
+                              variant="outline"
                               className={`ml-2 ${typeConfig.color}`}
                             >
                               {typeConfig.label}

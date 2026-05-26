@@ -1,18 +1,18 @@
 /**
  * Dify API Client for Frontend
- * 
+ *
  * 统一 API 调用，通过 task_type 区分不同任务：
- * 
+ *
  * GEO 诊断类：
  * - diagnosis_rank      : 排名检查
  * - diagnosis_competitor: 竞品分析
  * - diagnosis_sentiment : 舆情审计
- * 
+ *
  * 内容生成类：
  * - content_pdp    : PDP 摘要
  * - content_review : 评论脚本
  * - content_social : 种草文案
- * 
+ *
  * AI 监测类：
  * - monitor_search : AI 搜索监测
  */
@@ -45,6 +45,8 @@ export interface DifyStreamEvent {
     | "workflow_finished"
     | "node_started"
     | "node_finished"
+    | "text_chunk"
+    | "text_replace"
     | "error"
     | "ping";
   task_id?: string;
@@ -57,6 +59,7 @@ export interface DifyStreamEvent {
   data?: {
     id?: string;
     title?: string;
+    text?: string;
     outputs?: Record<string, unknown>;
     status?: string;
     error?: string;
@@ -76,16 +79,12 @@ export type TaskType =
   // 监测类
   | "monitor_search";
 
-// 统一请求参数
+// 统一请求参数（API Key 由服务端从数据库读取，不在客户端传递）
 export interface DifyRequestParams {
   task_type: TaskType;
   inputs: Record<string, string>;
-  query?: string;  // Chat 类型任务需要
+  query?: string;
   user: string;
-  conversation_id?: string;
-  // 支持传递 Dify API 配置（可选）
-  dify_api_key?: string;
-  dify_base_url?: string;
 }
 
 export interface StreamCallbacks {
@@ -93,6 +92,8 @@ export interface StreamCallbacks {
   onComplete?: (fullContent: string, conversationId?: string) => void;
   onError?: (error: Error) => void;
 }
+
+import { extractWorkflowText } from "@/lib/dify-workflow";
 
 // ============ SSE Parser ============
 
@@ -168,6 +169,12 @@ async function handleStream(
           );
         }
 
+        if (event.event === "text_chunk" && event.data?.text) {
+          fullContent += event.data.text;
+          callbacks.onMessage?.(event.data.text, isFirstChunk);
+          isFirstChunk = false;
+        }
+
         if (event.event === "message" || event.event === "agent_message") {
           if (event.answer) {
             fullContent += event.answer;
@@ -176,6 +183,26 @@ async function handleStream(
           }
           if (event.conversation_id) {
             conversationId = event.conversation_id;
+          }
+        }
+
+        if (event.event === "workflow_finished") {
+          const outputs = event.data?.outputs;
+          const finalText = extractWorkflowText(outputs);
+          if (finalText && finalText.length > fullContent.length) {
+            const delta = finalText.slice(fullContent.length);
+            if (delta) {
+              fullContent += delta;
+              callbacks.onMessage?.(delta, isFirstChunk);
+              isFirstChunk = false;
+            }
+          } else if (finalText && !fullContent) {
+            fullContent = finalText;
+            callbacks.onMessage?.(finalText, true);
+            isFirstChunk = false;
+          }
+          if (event.workflow_run_id) {
+            conversationId = event.workflow_run_id;
           }
         }
 
@@ -248,7 +275,23 @@ export async function sendDifyRequestBlocking(
     throw new Error(error.message || error.error || "请求失败");
   }
 
-  return response.json();
+  const data = await response.json();
+  if (data.answer) {
+    return {
+      id: data.workflow_run_id || "",
+      conversation_id: data.workflow_run_id || "",
+      answer: data.answer,
+      created_at: Date.now(),
+    };
+  }
+  const outputs = data.outputs as Record<string, unknown> | undefined;
+  const answer = extractWorkflowText(outputs);
+  return {
+    id: data.workflow_run_id || "",
+    conversation_id: data.workflow_run_id || "",
+    answer,
+    created_at: Date.now(),
+  };
 }
 
 // ============ 便捷方法 ============
@@ -262,9 +305,6 @@ export async function sendDiagnosis(
     query: string;
     user: string;
     inputs?: Record<string, string>;
-    conversation_id?: string;
-    dify_api_key?: string;
-    dify_base_url?: string;
   },
   callbacks: StreamCallbacks
 ): Promise<void> {
@@ -275,9 +315,6 @@ export async function sendDiagnosis(
       query: params.query,
       user: params.user,
       inputs: params.inputs || {},
-      conversation_id: params.conversation_id,
-      dify_api_key: params.dify_api_key,
-      dify_base_url: params.dify_base_url,
     },
     callbacks
   );
@@ -291,8 +328,7 @@ export async function generateContent(
     type: "pdp" | "review" | "social";
     inputs: Record<string, string>;
     user: string;
-    dify_api_key?: string;
-    dify_base_url?: string;
+    query?: string;
   },
   callbacks: StreamCallbacks
 ): Promise<void> {
@@ -301,9 +337,8 @@ export async function generateContent(
     {
       task_type: taskType,
       inputs: params.inputs,
+      query: params.query,
       user: params.user,
-      dify_api_key: params.dify_api_key,
-      dify_base_url: params.dify_base_url,
     },
     callbacks
   );
@@ -318,8 +353,6 @@ export async function monitorSearch(
     targetBrand: string;
     models: string[];
     user: string;
-    dify_api_key?: string;
-    dify_base_url?: string;
   },
   callbacks: StreamCallbacks
 ): Promise<void> {
@@ -333,8 +366,6 @@ export async function monitorSearch(
         search_query: params.query,
       },
       user: params.user,
-      dify_api_key: params.dify_api_key,
-      dify_base_url: params.dify_base_url,
     },
     callbacks
   );
@@ -372,13 +403,15 @@ export function createStreamHandler(
 
 /** @deprecated Use sendDiagnosis instead */
 export async function sendChatMessage(
-  params: { query: string; user: string; inputs?: Record<string, string>; conversation_id?: string },
+  params: {
+    query: string;
+    user: string;
+    inputs?: Record<string, string>;
+    conversation_id?: string;
+  },
   callbacks: StreamCallbacks
 ): Promise<void> {
-  return sendDiagnosis(
-    { type: "rank", ...params },
-    callbacks
-  );
+  return sendDiagnosis({ type: "rank", ...params }, callbacks);
 }
 
 /** @deprecated Use generateContent instead */
@@ -386,8 +419,5 @@ export async function generateCompletion(
   params: { inputs: Record<string, string>; user: string },
   callbacks: StreamCallbacks
 ): Promise<void> {
-  return generateContent(
-    { type: "pdp", ...params },
-    callbacks
-  );
+  return generateContent({ type: "pdp", ...params }, callbacks);
 }

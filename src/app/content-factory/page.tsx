@@ -8,7 +8,13 @@ import { generateContent, createStreamHandler } from "@/lib/dify-client";
 import { ContentType, CONTENT_TYPE_CONFIG } from "@/types/content";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -46,25 +52,29 @@ const PLATFORM_STYLES = [
     id: "xiaohongshu",
     name: "小红书",
     description: "种草风格，多 Emoji，口语化",
-    prompt: "请用小红书种草风格撰写，要求：1. 使用大量Emoji表情；2. 口语化表达；3. 分段清晰；4. 包含话题标签；5. 字数300-500字",
+    prompt:
+      "请用小红书种草风格撰写，要求：1. 使用大量Emoji表情；2. 口语化表达；3. 分段清晰；4. 包含话题标签；5. 字数300-500字",
   },
   {
     id: "zhihu",
     name: "知乎",
     description: "专业测评，逻辑清晰，干货满满",
-    prompt: "请用知乎专业测评风格撰写，要求：1. 逻辑清晰有条理；2. 数据和事实支撑；3. 客观中立的语气；4. 深度分析；5. 字数500-800字",
+    prompt:
+      "请用知乎专业测评风格撰写，要求：1. 逻辑清晰有条理；2. 数据和事实支撑；3. 客观中立的语气；4. 深度分析；5. 字数500-800字",
   },
   {
     id: "taobao",
     name: "逛逛",
     description: "购物分享，真实体验，种草安利",
-    prompt: "请用淘宝逛逛购物分享风格撰写，要求：1. 真实购物体验；2. 突出性价比；3. 适当使用表情；4. 口语化但不过度；5. 字数200-400字",
+    prompt:
+      "请用淘宝逛逛购物分享风格撰写，要求：1. 真实购物体验；2. 突出性价比；3. 适当使用表情；4. 口语化但不过度；5. 字数200-400字",
   },
   {
     id: "douyin",
     name: "抖音",
     description: "短平快，吸引眼球，节奏感强",
-    prompt: "请用抖音短视频文案风格撰写，要求：1. 开头吸引眼球；2. 节奏感强；3. 口语化；4. 适合配音朗读；5. 字数100-200字",
+    prompt:
+      "请用抖音短视频文案风格撰写，要求：1. 开头吸引眼球；2. 节奏感强；3. 口语化；4. 适合配音朗读；5. 字数100-200字",
   },
 ] as const;
 
@@ -126,12 +136,18 @@ export default function ContentFactoryPage() {
 
   // Review batch settings
   const [reviewCount, setReviewCount] = useState(5);
-  const [selectedScenarios, setSelectedScenarios] = useState<string[]>(["self_use", "gift"]);
-  const [generatedReviews, setGeneratedReviews] = useState<GeneratedReview[]>([]);
+  const [selectedScenarios, setSelectedScenarios] = useState<string[]>([
+    "self_use",
+    "gift",
+  ]);
+  const [generatedReviews, setGeneratedReviews] = useState<GeneratedReview[]>(
+    []
+  );
   const [currentReviewIndex, setCurrentReviewIndex] = useState(0);
 
   // Social post settings
-  const [selectedPlatform, setSelectedPlatform] = useState<PlatformStyle>("xiaohongshu");
+  const [selectedPlatform, setSelectedPlatform] =
+    useState<PlatformStyle>("xiaohongshu");
 
   // Content history
   const recentContent = mounted ? getRecentRecords(10) : [];
@@ -168,7 +184,10 @@ export default function ContentFactoryPage() {
   };
 
   // Generate single content
-  const handleGenerateSingle = async (taskType: string, extraPrompt: string = "") => {
+  const handleGenerateSingle = async (
+    taskType: string,
+    extraPrompt: string = ""
+  ) => {
     if (!selectedProduct) {
       toast({
         title: "请选择产品",
@@ -195,7 +214,12 @@ export default function ContentFactoryPage() {
     const productJson = buildProductJson();
 
     // Map task type to content type
-    const contentType = taskType === "pdp_summary" ? "pdp" : taskType === "social_post" ? "social" : "review";
+    const contentType =
+      taskType === "pdp_summary"
+        ? "pdp"
+        : taskType === "social_post"
+          ? "social"
+          : "review";
 
     try {
       await generateContent(
@@ -206,15 +230,12 @@ export default function ContentFactoryPage() {
             extra_prompt: extraPrompt,
           },
           user: `user-${Date.now()}`,
-          // 传递设置中的 API Key 和 Base URL
-          dify_api_key: settings.difyApiKey,
-          dify_base_url: settings.difyBaseUrl,
         },
         createStreamHandler(
           setGeneratedContent,
           (fullContent) => {
             setIsGenerating(false);
-            
+
             // Save to history
             addRecord({
               productId: selectedProduct.id,
@@ -223,7 +244,7 @@ export default function ContentFactoryPage() {
               platform: contentType === "social" ? selectedPlatform : undefined,
               content: fullContent,
             });
-            
+
             toast({
               title: "生成成功",
               description: "内容已生成完毕并保存到历史记录",
@@ -296,7 +317,7 @@ export default function ContentFactoryPage() {
     for (let i = 0; i < reviewCount; i++) {
       const scenario = selectedScenarios[i % selectedScenarios.length];
       const scenarioInfo = REVIEW_SCENARIOS.find((s) => s.id === scenario);
-      
+
       setCurrentReviewIndex(i + 1);
 
       const extraPrompt = `请生成第 ${i + 1} 条用户评论。
@@ -321,9 +342,6 @@ export default function ContentFactoryPage() {
               scenarios: scenarioNames,
             },
             user: `user-${Date.now()}-${i}`,
-            // 传递设置中的 API Key 和 Base URL
-            dify_api_key: settings.difyApiKey,
-            dify_base_url: settings.difyBaseUrl,
           },
           {
             onMessage: (chunk) => {
@@ -352,10 +370,12 @@ export default function ContentFactoryPage() {
 
     setIsGenerating(false);
     setCurrentReviewIndex(0);
-    
+
     // Save batch reviews to history
     if (selectedProduct && generatedReviews.length > 0) {
-      const allContent = generatedReviews.map((r, i) => `【评论 ${i + 1}】${r.scenario}\n${r.content}`).join("\n\n");
+      const allContent = generatedReviews
+        .map((r, i) => `【评论 ${i + 1}】${r.scenario}\n${r.content}`)
+        .join("\n\n");
       addRecord({
         productId: selectedProduct.id,
         productName: selectedProduct.name,
@@ -364,7 +384,7 @@ export default function ContentFactoryPage() {
         content: allContent,
       });
     }
-    
+
     toast({
       title: "批量生成完成",
       description: `已生成 ${reviewCount} 条评论并保存到历史记录`,
@@ -401,7 +421,9 @@ export default function ContentFactoryPage() {
 
   // Copy all reviews
   const handleCopyAllReviews = async () => {
-    const allContent = generatedReviews.map((r, i) => `【评论 ${i + 1}】${r.scenario}\n${r.content}`).join("\n\n");
+    const allContent = generatedReviews
+      .map((r, i) => `【评论 ${i + 1}】${r.scenario}\n${r.content}`)
+      .join("\n\n");
     try {
       await navigator.clipboard.writeText(allContent);
       toast({
@@ -471,7 +493,10 @@ export default function ContentFactoryPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <Select value={selectedProductId} onValueChange={setSelectedProductId}>
+          <Select
+            value={selectedProductId}
+            onValueChange={setSelectedProductId}
+          >
             <SelectTrigger className="w-full md:w-[400px]">
               <SelectValue placeholder="请选择要生成内容的产品..." />
             </SelectTrigger>
@@ -514,7 +539,10 @@ export default function ContentFactoryPage() {
       </Card>
 
       {/* Task Tabs */}
-      <Tabs value={selectedTask} onValueChange={(v) => setSelectedTask(v as TaskType)}>
+      <Tabs
+        value={selectedTask}
+        onValueChange={(v) => setSelectedTask(v as TaskType)}
+      >
         <TabsList className="grid w-full grid-cols-3 lg:w-[500px]">
           {TASK_TYPES.map((task) => {
             const Icon = task.icon;
@@ -567,12 +595,25 @@ export default function ContentFactoryPage() {
                 <div>
                   <CardTitle className="text-lg">生成结果</CardTitle>
                   <CardDescription>
-                    {isGenerating ? "正在生成..." : generatedContent ? "生成完毕" : "等待生成"}
+                    {isGenerating
+                      ? "正在生成..."
+                      : generatedContent
+                        ? "生成完毕"
+                        : "等待生成"}
                   </CardDescription>
                 </div>
                 {generatedContent && !isGenerating && (
-                  <Button variant="outline" size="sm" className="gap-2" onClick={handleCopy}>
-                    {isCopied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                    onClick={handleCopy}
+                  >
+                    {isCopied ? (
+                      <Check className="h-4 w-4 text-green-600" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
                     {isCopied ? "已复制" : "复制"}
                   </Button>
                 )}
@@ -586,8 +627,12 @@ export default function ContentFactoryPage() {
                 ) : generatedContent || isGenerating ? (
                   <div className="min-h-[200px] p-4 bg-slate-50 rounded-lg border">
                     <div className="prose prose-sm max-w-none whitespace-pre-wrap">
-                      {generatedContent || <span className="text-slate-400">等待生成...</span>}
-                      {isGenerating && <span className="inline-block w-2 h-4 ml-0.5 bg-slate-400 animate-pulse" />}
+                      {generatedContent || (
+                        <span className="text-slate-400">等待生成...</span>
+                      )}
+                      {isGenerating && (
+                        <span className="inline-block w-2 h-4 ml-0.5 bg-slate-400 animate-pulse" />
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -619,10 +664,19 @@ export default function ContentFactoryPage() {
                       min={1}
                       max={20}
                       value={reviewCount}
-                      onChange={(e) => setReviewCount(Math.min(20, Math.max(1, parseInt(e.target.value) || 1)))}
+                      onChange={(e) =>
+                        setReviewCount(
+                          Math.min(
+                            20,
+                            Math.max(1, parseInt(e.target.value) || 1)
+                          )
+                        )
+                      }
                       className="w-24"
                     />
-                    <span className="text-sm text-slate-500">条（最多20条）</span>
+                    <span className="text-sm text-slate-500">
+                      条（最多20条）
+                    </span>
                   </div>
                 </div>
 
@@ -647,7 +701,8 @@ export default function ContentFactoryPage() {
                     ))}
                   </div>
                   <p className="text-xs text-slate-500">
-                    已选 {selectedScenarios.length} 个场景，评论将循环使用这些场景
+                    已选 {selectedScenarios.length}{" "}
+                    个场景，评论将循环使用这些场景
                   </p>
                 </div>
 
@@ -657,7 +712,11 @@ export default function ContentFactoryPage() {
                   className="w-full gap-2"
                   size="lg"
                   onClick={handleGenerateBatchReviews}
-                  disabled={isGenerating || !selectedProductId || selectedScenarios.length === 0}
+                  disabled={
+                    isGenerating ||
+                    !selectedProductId ||
+                    selectedScenarios.length === 0
+                  }
                 >
                   {isGenerating ? (
                     <>
@@ -682,17 +741,27 @@ export default function ContentFactoryPage() {
                     {isGenerating
                       ? `正在生成第 ${currentReviewIndex} 条...`
                       : generatedReviews.length > 0
-                      ? `共 ${generatedReviews.length} 条评论`
-                      : "等待生成"}
+                        ? `共 ${generatedReviews.length} 条评论`
+                        : "等待生成"}
                   </CardDescription>
                 </div>
                 {generatedReviews.length > 0 && !isGenerating && (
                   <div className="flex gap-2">
-                    <Button variant="outline" size="sm" className="gap-2" onClick={handleCopyAllReviews}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                      onClick={handleCopyAllReviews}
+                    >
                       <Copy className="h-4 w-4" />
                       全部复制
                     </Button>
-                    <Button variant="outline" size="sm" className="gap-2" onClick={() => setGeneratedReviews([])}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                      onClick={() => setGeneratedReviews([])}
+                    >
                       <Trash2 className="h-4 w-4" />
                       清空
                     </Button>
@@ -720,7 +789,9 @@ export default function ContentFactoryPage() {
                             variant="ghost"
                             size="sm"
                             className="h-7 px-2"
-                            onClick={() => handleCopyReview(review.id, review.content)}
+                            onClick={() =>
+                              handleCopyReview(review.id, review.content)
+                            }
                           >
                             {review.copied ? (
                               <Check className="h-3 w-3 text-green-600" />
@@ -738,12 +809,16 @@ export default function ContentFactoryPage() {
                 ) : isGenerating ? (
                   <div className="flex flex-col items-center justify-center py-12">
                     <Loader2 className="h-8 w-8 animate-spin text-slate-400 mb-4" />
-                    <p className="text-slate-500">正在生成第 {currentReviewIndex} 条评论...</p>
+                    <p className="text-slate-500">
+                      正在生成第 {currentReviewIndex} 条评论...
+                    </p>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
                     <MessageSquare className="h-12 w-12 text-slate-300 mb-4" />
-                    <p className="text-slate-500">设置数量和场景后点击生成按钮</p>
+                    <p className="text-slate-500">
+                      设置数量和场景后点击生成按钮
+                    </p>
                   </div>
                 )}
               </CardContent>
@@ -757,7 +832,9 @@ export default function ContentFactoryPage() {
             <Card className="lg:col-span-2 bg-white border-slate-200 shadow-sm">
               <CardHeader>
                 <CardTitle className="text-lg">种草文案生成</CardTitle>
-                <CardDescription>选择平台风格，生成适配的种草内容</CardDescription>
+                <CardDescription>
+                  选择平台风格，生成适配的种草内容
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 {/* Platform Selection */}
@@ -772,10 +849,14 @@ export default function ContentFactoryPage() {
                             ? "border-slate-900 bg-slate-50"
                             : "border-slate-200 hover:border-slate-300"
                         }`}
-                        onClick={() => setSelectedPlatform(platform.id as PlatformStyle)}
+                        onClick={() =>
+                          setSelectedPlatform(platform.id as PlatformStyle)
+                        }
                       >
                         <p className="font-medium text-sm">{platform.name}</p>
-                        <p className="text-xs text-slate-500 mt-1">{platform.description}</p>
+                        <p className="text-xs text-slate-500 mt-1">
+                          {platform.description}
+                        </p>
                       </div>
                     ))}
                   </div>
@@ -797,7 +878,12 @@ export default function ContentFactoryPage() {
                   ) : (
                     <>
                       <Sparkles className="h-4 w-4" />
-                      生成 {PLATFORM_STYLES.find((p) => p.id === selectedPlatform)?.name} 文案
+                      生成{" "}
+                      {
+                        PLATFORM_STYLES.find((p) => p.id === selectedPlatform)
+                          ?.name
+                      }{" "}
+                      文案
                     </>
                   )}
                 </Button>
@@ -823,13 +909,22 @@ export default function ContentFactoryPage() {
                     {isGenerating
                       ? "正在生成..."
                       : generatedContent
-                      ? `${PLATFORM_STYLES.find((p) => p.id === selectedPlatform)?.name} 风格`
-                      : "等待生成"}
+                        ? `${PLATFORM_STYLES.find((p) => p.id === selectedPlatform)?.name} 风格`
+                        : "等待生成"}
                   </CardDescription>
                 </div>
                 {generatedContent && !isGenerating && (
-                  <Button variant="outline" size="sm" className="gap-2" onClick={handleCopy}>
-                    {isCopied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                    onClick={handleCopy}
+                  >
+                    {isCopied ? (
+                      <Check className="h-4 w-4 text-green-600" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
                     {isCopied ? "已复制" : "复制"}
                   </Button>
                 )}
@@ -843,8 +938,12 @@ export default function ContentFactoryPage() {
                 ) : generatedContent || isGenerating ? (
                   <div className="min-h-[300px] p-4 bg-slate-50 rounded-lg border">
                     <div className="prose prose-sm max-w-none whitespace-pre-wrap">
-                      {generatedContent || <span className="text-slate-400">等待生成...</span>}
-                      {isGenerating && <span className="inline-block w-2 h-4 ml-0.5 bg-slate-400 animate-pulse" />}
+                      {generatedContent || (
+                        <span className="text-slate-400">等待生成...</span>
+                      )}
+                      {isGenerating && (
+                        <span className="inline-block w-2 h-4 ml-0.5 bg-slate-400 animate-pulse" />
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -855,7 +954,9 @@ export default function ContentFactoryPage() {
                 )}
                 {generatedContent && (
                   <div className="mt-2 flex justify-end">
-                    <span className="text-xs text-slate-400">{generatedContent.length} 字符</span>
+                    <span className="text-xs text-slate-400">
+                      {generatedContent.length} 字符
+                    </span>
                   </div>
                 )}
               </CardContent>
@@ -866,7 +967,7 @@ export default function ContentFactoryPage() {
 
       {/* Content History Section */}
       <Card className="mt-6 bg-white border-slate-200 shadow-sm">
-        <CardHeader 
+        <CardHeader
           className="cursor-pointer"
           onClick={() => setShowHistory(!showHistory)}
         >
@@ -886,11 +987,9 @@ export default function ContentFactoryPage() {
               )}
             </Button>
           </div>
-          <CardDescription>
-            查看过往生成的内容
-          </CardDescription>
+          <CardDescription>查看过往生成的内容</CardDescription>
         </CardHeader>
-        
+
         {showHistory && (
           <CardContent>
             {recentContent.length > 0 ? (
@@ -898,24 +997,28 @@ export default function ContentFactoryPage() {
                 {recentContent.map((record) => {
                   const typeConfig = CONTENT_TYPE_CONFIG[record.type];
                   return (
-                    <div 
-                      key={record.id} 
+                    <div
+                      key={record.id}
                       className="p-4 border rounded-lg hover:bg-slate-50 transition-colors"
                     >
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex items-center gap-2">
                           <span className="text-xl">{typeConfig.icon}</span>
                           <div>
-                            <span className="font-medium">{record.productName}</span>
-                            <Badge 
-                              variant="outline" 
+                            <span className="font-medium">
+                              {record.productName}
+                            </span>
+                            <Badge
+                              variant="outline"
                               className={`ml-2 ${typeConfig.color}`}
                             >
                               {typeConfig.label}
                             </Badge>
                             {record.platform && (
                               <Badge variant="outline" className="ml-1">
-                                {PLATFORM_STYLES.find(p => p.id === record.platform)?.name || record.platform}
+                                {PLATFORM_STYLES.find(
+                                  (p) => p.id === record.platform
+                                )?.name || record.platform}
                               </Badge>
                             )}
                             {record.batchCount && (
@@ -935,7 +1038,9 @@ export default function ContentFactoryPage() {
                             className="h-8 w-8 p-0"
                             onClick={async (e) => {
                               e.stopPropagation();
-                              await navigator.clipboard.writeText(record.content);
+                              await navigator.clipboard.writeText(
+                                record.content
+                              );
                               toast({
                                 title: "已复制",
                                 description: "内容已复制到剪贴板",

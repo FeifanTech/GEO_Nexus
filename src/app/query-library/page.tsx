@@ -62,7 +62,8 @@ const emptyFormData: SearchQueryFormData = {
 
 export default function QueryLibraryPage() {
   const { toast } = useToast();
-  const { queries, addQuery, updateQuery, deleteQuery, bulkUpdateStatus } = useQueryStore();
+  const { queries, addQuery, updateQuery, deleteQuery, bulkUpdateStatus } =
+    useQueryStore();
 
   const [mounted, setMounted] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -85,9 +86,13 @@ export default function QueryLibraryPage() {
   const filteredQueries = queries.filter((query) => {
     const matchesSearch =
       query.question.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      query.keywords.some((k) => k.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesIntent = filterIntent === "all" || query.intent === filterIntent;
-    const matchesStatus = filterStatus === "all" || query.status === filterStatus;
+      query.keywords.some((k) =>
+        k.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    const matchesIntent =
+      filterIntent === "all" || query.intent === filterIntent;
+    const matchesStatus =
+      filterStatus === "all" || query.status === filterStatus;
     return matchesSearch && matchesIntent && matchesStatus;
   });
 
@@ -95,10 +100,15 @@ export default function QueryLibraryPage() {
   const stats = {
     total: queries.length,
     active: queries.filter((q) => q.status === "active").length,
-    byIntent: Object.keys(QUERY_INTENT_CONFIG).reduce((acc, intent) => {
-      acc[intent as QueryIntent] = queries.filter((q) => q.intent === intent).length;
-      return acc;
-    }, {} as Record<QueryIntent, number>),
+    byIntent: Object.keys(QUERY_INTENT_CONFIG).reduce(
+      (acc, intent) => {
+        acc[intent as QueryIntent] = queries.filter(
+          (q) => q.intent === intent
+        ).length;
+        return acc;
+      },
+      {} as Record<QueryIntent, number>
+    ),
   };
 
   const resetForm = () => {
@@ -129,17 +139,21 @@ export default function QueryLibraryPage() {
     setIsDialogOpen(true);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!formData.question.trim()) {
       toast({ title: "请输入问题内容", variant: "destructive" });
       return;
     }
 
     if (editingQuery) {
-      updateQuery(editingQuery.id, formData);
+      await updateQuery(editingQuery.id, formData);
       toast({ title: "问题已更新" });
     } else {
-      addQuery(formData);
+      const id = await addQuery(formData);
+      if (!id) {
+        toast({ title: "添加失败", variant: "destructive" });
+        return;
+      }
       toast({ title: "问题已添加" });
     }
 
@@ -212,7 +226,9 @@ export default function QueryLibraryPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">问题库</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            问题库
+          </h1>
           <p className="mt-1 text-slate-500">管理 AI 搜索监测的问题列表</p>
         </div>
         <Button onClick={handleNewQuery} className="gap-2">
@@ -239,7 +255,9 @@ export default function QueryLibraryPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-slate-500">启用中</p>
-                <p className="text-2xl font-bold text-green-600">{stats.active}</p>
+                <p className="text-2xl font-bold text-green-600">
+                  {stats.active}
+                </p>
               </div>
               <Play className="h-8 w-8 text-green-300" />
             </div>
@@ -250,7 +268,9 @@ export default function QueryLibraryPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-slate-500">品类搜索</p>
-                <p className="text-2xl font-bold text-blue-600">{stats.byIntent.category_search || 0}</p>
+                <p className="text-2xl font-bold text-blue-600">
+                  {stats.byIntent.category_search || 0}
+                </p>
               </div>
               <Search className="h-8 w-8 text-blue-300" />
             </div>
@@ -261,7 +281,9 @@ export default function QueryLibraryPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-slate-500">竞品对比</p>
-                <p className="text-2xl font-bold text-orange-600">{stats.byIntent.competitor_compare || 0}</p>
+                <p className="text-2xl font-bold text-orange-600">
+                  {stats.byIntent.competitor_compare || 0}
+                </p>
               </div>
               <Tag className="h-8 w-8 text-orange-300" />
             </div>
@@ -282,18 +304,26 @@ export default function QueryLibraryPage() {
                 className="pl-10"
               />
             </div>
-            <Select value={filterIntent} onValueChange={(v) => setFilterIntent(v as QueryIntent | "all")}>
+            <Select
+              value={filterIntent}
+              onValueChange={(v) => setFilterIntent(v as QueryIntent | "all")}
+            >
               <SelectTrigger className="w-[150px]">
                 <SelectValue placeholder="问题类型" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">全部类型</SelectItem>
                 {Object.entries(QUERY_INTENT_CONFIG).map(([key, config]) => (
-                  <SelectItem key={key} value={key}>{config.label}</SelectItem>
+                  <SelectItem key={key} value={key}>
+                    {config.label}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <Select value={filterStatus} onValueChange={(v) => setFilterStatus(v as QueryStatus | "all")}>
+            <Select
+              value={filterStatus}
+              onValueChange={(v) => setFilterStatus(v as QueryStatus | "all")}
+            >
               <SelectTrigger className="w-[120px]">
                 <SelectValue placeholder="状态" />
               </SelectTrigger>
@@ -307,14 +337,28 @@ export default function QueryLibraryPage() {
 
             {selectedIds.length > 0 && (
               <div className="flex items-center gap-2 ml-auto">
-                <span className="text-sm text-slate-500">已选 {selectedIds.length} 项</span>
-                <Button size="sm" variant="outline" onClick={() => handleBulkAction("active")}>
+                <span className="text-sm text-slate-500">
+                  已选 {selectedIds.length} 项
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleBulkAction("active")}
+                >
                   <Play className="h-3 w-3 mr-1" /> 启用
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => handleBulkAction("paused")}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleBulkAction("paused")}
+                >
                   <Pause className="h-3 w-3 mr-1" /> 暂停
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => handleBulkAction("archived")}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleBulkAction("archived")}
+                >
                   <Archive className="h-3 w-3 mr-1" /> 归档
                 </Button>
               </div>
@@ -331,7 +375,9 @@ export default function QueryLibraryPage() {
             {filteredQueries.length > 0 && (
               <Button variant="ghost" size="sm" onClick={toggleSelectAll}>
                 <CheckSquare className="h-4 w-4 mr-1" />
-                {selectedIds.length === filteredQueries.length ? "取消全选" : "全选"}
+                {selectedIds.length === filteredQueries.length
+                  ? "取消全选"
+                  : "全选"}
               </Button>
             )}
           </div>
@@ -348,7 +394,9 @@ export default function QueryLibraryPage() {
                   <div
                     key={query.id}
                     className={`p-4 rounded-lg border transition-colors ${
-                      isSelected ? "border-slate-400 bg-slate-50" : "border-slate-200 hover:border-slate-300"
+                      isSelected
+                        ? "border-slate-400 bg-slate-50"
+                        : "border-slate-200 hover:border-slate-300"
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -360,20 +408,34 @@ export default function QueryLibraryPage() {
                       />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-2">
-                          <Badge className={intentConfig.color}>{intentConfig.label}</Badge>
-                          <Badge className={priorityConfig.color}>{priorityConfig.label}</Badge>
+                          <Badge className={intentConfig.color}>
+                            {intentConfig.label}
+                          </Badge>
+                          <Badge className={priorityConfig.color}>
+                            {priorityConfig.label}
+                          </Badge>
                           {query.status === "paused" && (
-                            <Badge variant="outline" className="text-amber-600">暂停</Badge>
+                            <Badge variant="outline" className="text-amber-600">
+                              暂停
+                            </Badge>
                           )}
                           {query.status === "archived" && (
-                            <Badge variant="outline" className="text-slate-400">归档</Badge>
+                            <Badge variant="outline" className="text-slate-400">
+                              归档
+                            </Badge>
                           )}
                         </div>
-                        <p className="font-medium text-slate-900 mb-2">{query.question}</p>
+                        <p className="font-medium text-slate-900 mb-2">
+                          {query.question}
+                        </p>
                         {query.keywords.length > 0 && (
                           <div className="flex flex-wrap gap-1 mb-2">
                             {query.keywords.map((kw, i) => (
-                              <Badge key={i} variant="outline" className="text-xs">
+                              <Badge
+                                key={i}
+                                variant="outline"
+                                className="text-xs"
+                              >
                                 #{kw}
                               </Badge>
                             ))}
@@ -386,10 +448,18 @@ export default function QueryLibraryPage() {
                         )}
                       </div>
                       <div className="flex gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => handleEditQuery(query)}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEditQuery(query)}
+                        >
                           <Edit2 className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleDelete(query.id)}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDelete(query.id)}
+                        >
                           <Trash2 className="h-4 w-4 text-red-500" />
                         </Button>
                       </div>
@@ -429,7 +499,9 @@ export default function QueryLibraryPage() {
               <Textarea
                 id="question"
                 value={formData.question}
-                onChange={(e) => setFormData((prev) => ({ ...prev, question: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, question: e.target.value }))
+                }
                 placeholder="例如：什么面霜好用？XX品牌和YY品牌哪个好？"
                 rows={2}
               />
@@ -441,19 +513,26 @@ export default function QueryLibraryPage() {
                 <Label>问题类型</Label>
                 <Select
                   value={formData.intent}
-                  onValueChange={(v) => setFormData((prev) => ({ ...prev, intent: v as QueryIntent }))}
+                  onValueChange={(v) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      intent: v as QueryIntent,
+                    }))
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.entries(QUERY_INTENT_CONFIG).map(([key, config]) => (
-                      <SelectItem key={key} value={key}>
-                        <div className="flex flex-col">
-                          <span>{config.label}</span>
-                        </div>
-                      </SelectItem>
-                    ))}
+                    {Object.entries(QUERY_INTENT_CONFIG).map(
+                      ([key, config]) => (
+                        <SelectItem key={key} value={key}>
+                          <div className="flex flex-col">
+                            <span>{config.label}</span>
+                          </div>
+                        </SelectItem>
+                      )
+                    )}
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-slate-500">
@@ -465,15 +544,24 @@ export default function QueryLibraryPage() {
                 <Label>优先级</Label>
                 <Select
                   value={formData.priority}
-                  onValueChange={(v) => setFormData((prev) => ({ ...prev, priority: v as QueryPriority }))}
+                  onValueChange={(v) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      priority: v as QueryPriority,
+                    }))
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.entries(QUERY_PRIORITY_CONFIG).map(([key, config]) => (
-                      <SelectItem key={key} value={key}>{config.label}</SelectItem>
-                    ))}
+                    {Object.entries(QUERY_PRIORITY_CONFIG).map(
+                      ([key, config]) => (
+                        <SelectItem key={key} value={key}>
+                          {config.label}
+                        </SelectItem>
+                      )
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -517,7 +605,10 @@ export default function QueryLibraryPage() {
               <Label>期望出现的品牌</Label>
               <div className="flex flex-wrap gap-2 mb-2">
                 {formData.expectedBrands.map((brand, index) => (
-                  <Badge key={index} className="bg-green-50 text-green-700 gap-1">
+                  <Badge
+                    key={index}
+                    className="bg-green-50 text-green-700 gap-1"
+                  >
                     {brand}
                     <button onClick={() => removeBrand(index)}>
                       <X className="h-3 w-3" />
@@ -551,7 +642,9 @@ export default function QueryLibraryPage() {
               <Textarea
                 id="notes"
                 value={formData.notes}
-                onChange={(e) => setFormData((prev) => ({ ...prev, notes: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, notes: e.target.value }))
+                }
                 placeholder="其他说明..."
                 rows={2}
               />

@@ -195,6 +195,6 @@ export function OnboardingGuide() {
 
 // Reset onboarding (for testing)
 export function resetOnboarding() {
-  localStorage.removeItem(STORAGE_KEY);
+  void useSettingsStore.getState().setOnboardingCompleted(false);
   window.location.reload();
 }

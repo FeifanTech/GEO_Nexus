@@ -14,6 +14,9 @@ export default auth((req) => {
   const isLoggedIn = !!req.auth;
 
   if (!isLoggedIn && !isPublicPath(pathname)) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "未登录" }, { status: 401 });
+    }
     const loginUrl = new URL("/login", req.nextUrl.origin);
     loginUrl.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(loginUrl);

@@ -49,8 +49,15 @@ import {
 
 export default function WorkflowPage() {
   const { toast } = useToast();
-  const { tasks, addTask, updateTask, deleteTask, addChecklistItem, toggleChecklistItem, deleteChecklistItem } =
-    useTaskStore();
+  const {
+    tasks,
+    addTask,
+    updateTask,
+    deleteTask,
+    addChecklistItem,
+    toggleChecklistItem,
+    deleteChecklistItem,
+  } = useTaskStore();
   const { products, fetchProducts } = useProductStore();
 
   const [mounted, setMounted] = useState(false);
@@ -123,7 +130,7 @@ export default function WorkflowPage() {
   };
 
   // Save task (create or update)
-  const handleSaveTask = () => {
+  const handleSaveTask = async () => {
     if (!formData.title.trim()) {
       toast({
         title: "请输入任务标题",
@@ -133,12 +140,14 @@ export default function WorkflowPage() {
     }
 
     if (selectedTask) {
-      // Update existing task
-      updateTask(selectedTask.id, formData);
+      await updateTask(selectedTask.id, formData);
       toast({ title: "任务已更新" });
     } else {
-      // Create new task
-      addTask(formData);
+      const id = await addTask(formData);
+      if (!id) {
+        toast({ title: "创建失败", variant: "destructive" });
+        return;
+      }
       toast({ title: "任务已创建" });
     }
 
@@ -168,7 +177,11 @@ export default function WorkflowPage() {
         ...prev,
         checklist: [
           ...prev.checklist,
-          { id: `item-${Date.now()}`, text: newChecklistItem.trim(), completed: false },
+          {
+            id: `item-${Date.now()}`,
+            text: newChecklistItem.trim(),
+            completed: false,
+          },
         ],
       }));
     } else {
@@ -177,7 +190,11 @@ export default function WorkflowPage() {
         ...prev,
         checklist: [
           ...prev.checklist,
-          { id: `item-${Date.now()}`, text: newChecklistItem.trim(), completed: false },
+          {
+            id: `item-${Date.now()}`,
+            text: newChecklistItem.trim(),
+            completed: false,
+          },
         ],
       }));
     }
@@ -254,7 +271,9 @@ export default function WorkflowPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-slate-500">待处理</p>
-                <p className="text-2xl font-bold text-slate-700">{stats.todo}</p>
+                <p className="text-2xl font-bold text-slate-700">
+                  {stats.todo}
+                </p>
               </div>
               <ListTodo className="h-8 w-8 text-slate-300" />
             </div>
@@ -265,7 +284,9 @@ export default function WorkflowPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-slate-500">进行中</p>
-                <p className="text-2xl font-bold text-blue-600">{stats.inProgress}</p>
+                <p className="text-2xl font-bold text-blue-600">
+                  {stats.inProgress}
+                </p>
               </div>
               <div className="h-8 w-8 rounded-full border-4 border-blue-200 border-t-blue-500 animate-spin" />
             </div>
@@ -276,7 +297,9 @@ export default function WorkflowPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-slate-500">已完成</p>
-                <p className="text-2xl font-bold text-green-600">{stats.done}</p>
+                <p className="text-2xl font-bold text-green-600">
+                  {stats.done}
+                </p>
               </div>
               <CheckSquare className="h-8 w-8 text-green-300" />
             </div>
@@ -291,9 +314,7 @@ export default function WorkflowPage() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>
-              {selectedTask ? "编辑任务" : "新建任务"}
-            </DialogTitle>
+            <DialogTitle>{selectedTask ? "编辑任务" : "新建任务"}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
@@ -303,7 +324,9 @@ export default function WorkflowPage() {
               <Input
                 id="title"
                 value={formData.title}
-                onChange={(e) => setFormData((prev) => ({ ...prev, title: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, title: e.target.value }))
+                }
                 placeholder="例如：优化 XX 产品详情页"
               />
             </div>
@@ -314,7 +337,12 @@ export default function WorkflowPage() {
               <Textarea
                 id="description"
                 value={formData.description}
-                onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    description: e.target.value,
+                  }))
+                }
                 placeholder="详细描述任务内容..."
                 rows={3}
               />
@@ -327,7 +355,10 @@ export default function WorkflowPage() {
                 <Select
                   value={formData.productId || "none"}
                   onValueChange={(v) =>
-                    setFormData((prev) => ({ ...prev, productId: v === "none" ? null : v }))
+                    setFormData((prev) => ({
+                      ...prev,
+                      productId: v === "none" ? null : v,
+                    }))
                   }
                 >
                   <SelectTrigger>
@@ -348,7 +379,9 @@ export default function WorkflowPage() {
                 <Label>任务类型</Label>
                 <Select
                   value={formData.type}
-                  onValueChange={(v) => setFormData((prev) => ({ ...prev, type: v as TaskType }))}
+                  onValueChange={(v) =>
+                    setFormData((prev) => ({ ...prev, type: v as TaskType }))
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -370,7 +403,12 @@ export default function WorkflowPage() {
                 <Label>状态</Label>
                 <Select
                   value={formData.status}
-                  onValueChange={(v) => setFormData((prev) => ({ ...prev, status: v as TaskStatus }))}
+                  onValueChange={(v) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      status: v as TaskStatus,
+                    }))
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -389,7 +427,12 @@ export default function WorkflowPage() {
                 <Label>优先级</Label>
                 <Select
                   value={formData.priority}
-                  onValueChange={(v) => setFormData((prev) => ({ ...prev, priority: v as TaskPriority }))}
+                  onValueChange={(v) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      priority: v as TaskPriority,
+                    }))
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -403,10 +446,10 @@ export default function WorkflowPage() {
                               key === "urgent"
                                 ? "bg-red-500"
                                 : key === "high"
-                                ? "bg-orange-500"
-                                : key === "medium"
-                                ? "bg-blue-500"
-                                : "bg-slate-400"
+                                  ? "bg-orange-500"
+                                  : key === "medium"
+                                    ? "bg-blue-500"
+                                    : "bg-slate-400"
                             }`}
                           />
                           {config.label}
@@ -425,7 +468,12 @@ export default function WorkflowPage() {
                 <Input
                   id="assignee"
                   value={formData.assignee}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, assignee: e.target.value }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      assignee: e.target.value,
+                    }))
+                  }
                   placeholder="输入负责人姓名"
                 />
               </div>
@@ -437,7 +485,10 @@ export default function WorkflowPage() {
                   type="date"
                   value={formData.dueDate || ""}
                   onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, dueDate: e.target.value || null }))
+                    setFormData((prev) => ({
+                      ...prev,
+                      dueDate: e.target.value || null,
+                    }))
                   }
                 />
               </div>
@@ -472,7 +523,9 @@ export default function WorkflowPage() {
                     </button>
                     <span
                       className={`flex-1 text-sm ${
-                        item.completed ? "line-through text-slate-400" : "text-slate-700"
+                        item.completed
+                          ? "line-through text-slate-400"
+                          : "text-slate-700"
                       }`}
                     >
                       {item.text}

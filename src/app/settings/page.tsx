@@ -13,7 +13,13 @@ import { AI_MODEL_CONFIG, AIModel } from "@/types/monitor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
@@ -56,16 +62,22 @@ import {
   exportMonitorTasks,
   exportAllData,
 } from "@/lib/export-utils";
+import { api } from "@/lib/api-client";
 
 export default function SettingsPage() {
-  const { settings, updateSettings, resetSettings } = useSettingsStore();
+  const { settings, updateSettings, resetSettings, fetchSettings } =
+    useSettingsStore();
   const { products, fetchProducts } = useProductStore();
-  const { tasks: monitorTasks } = useMonitorStore();
-  const { records: diagnosisRecords } = useDiagnosisStore();
-  const { records: contentRecords } = useContentStore();
-  const { tasks: workflowTasks } = useTaskStore();
-  const { queries } = useQueryStore();
-  const { competitors } = useCompetitorStore();
+  const { tasks: monitorTasks, fetchTasks: fetchMonitorTasks } =
+    useMonitorStore();
+  const { records: diagnosisRecords, fetchRecords: fetchDiagnosisRecords } =
+    useDiagnosisStore();
+  const { records: contentRecords, fetchRecords: fetchContentRecords } =
+    useContentStore();
+  const { tasks: workflowTasks, fetchTasks: fetchWorkflowTasks } =
+    useTaskStore();
+  const { queries, fetchQueries } = useQueryStore();
+  const { competitors, fetchCompetitors } = useCompetitorStore();
   const { toast } = useToast();
 
   const [mounted, setMounted] = useState(false);
@@ -92,17 +104,17 @@ export default function SettingsPage() {
     setFormData(settings);
   }, [settings]);
 
-  const handleSave = () => {
-    updateSettings(formData);
+  const handleSave = async () => {
+    await updateSettings(formData);
     toast({
       title: "设置已保存",
-      description: "系统设置已更新",
+      description: "系统设置已更新到数据库",
     });
   };
 
-  const handleReset = () => {
-    resetSettings();
-    setFormData(settings);
+  const handleReset = async () => {
+    await resetSettings();
+    setFormData(useSettingsStore.getState().settings);
     setResetDialogOpen(false);
     toast({
       title: "设置已重置",
@@ -110,18 +122,31 @@ export default function SettingsPage() {
     });
   };
 
-  const handleClearAllData = () => {
-    // Clear all localStorage
-    const keys = Object.keys(localStorage).filter(k => k.startsWith('geo-nexus'));
-    keys.forEach(k => localStorage.removeItem(k));
-    setClearDataDialogOpen(false);
-    toast({
-      title: "数据已清除",
-      description: "所有本地数据已删除，页面将刷新",
-    });
-    setTimeout(() => {
-      window.location.reload();
-    }, 1000);
+  const handleClearAllData = async () => {
+    try {
+      await api.delete("/api/user/data");
+      await Promise.all([
+        fetchProducts(),
+        fetchCompetitors(),
+        fetchQueries(),
+        fetchWorkflowTasks(),
+        fetchMonitorTasks(),
+        fetchDiagnosisRecords(),
+        fetchContentRecords(),
+        fetchSettings(),
+      ]);
+      setClearDataDialogOpen(false);
+      toast({
+        title: "数据已清除",
+        description: "已删除您账号下的全部业务数据",
+      });
+    } catch {
+      toast({
+        title: "清除失败",
+        description: "请稍后重试",
+        variant: "destructive",
+      });
+    }
   };
 
   const toggleModel = (model: AIModel) => {
@@ -129,7 +154,7 @@ export default function SettingsPage() {
     if (currentModels.includes(model)) {
       setFormData({
         ...formData,
-        defaultModels: currentModels.filter(m => m !== model),
+        defaultModels: currentModels.filter((m) => m !== model),
       });
     } else {
       setFormData({
@@ -164,9 +189,7 @@ export default function SettingsPage() {
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">
             系统设置
           </h1>
-          <p className="mt-1 text-slate-500">
-            配置系统参数和 Dify API 连接
-          </p>
+          <p className="mt-1 text-slate-500">配置系统参数和 Dify API 连接</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => setResetDialogOpen(true)}>
@@ -190,9 +213,7 @@ export default function SettingsPage() {
                 <Key className="h-5 w-5 text-slate-600" />
                 Dify API 配置
               </CardTitle>
-              <CardDescription>
-                配置 Dify 工作流 API 连接参数
-              </CardDescription>
+              <CardDescription>配置 Dify 工作流 API 连接参数</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -203,7 +224,9 @@ export default function SettingsPage() {
                       id="difyApiKey"
                       type={showApiKey ? "text" : "password"}
                       value={formData.difyApiKey}
-                      onChange={(e) => setFormData({ ...formData, difyApiKey: e.target.value })}
+                      onChange={(e) =>
+                        setFormData({ ...formData, difyApiKey: e.target.value })
+                      }
                       placeholder="app-xxxxxxxxxxxxxxxx"
                     />
                   </div>
@@ -212,7 +235,11 @@ export default function SettingsPage() {
                     size="icon"
                     onClick={() => setShowApiKey(!showApiKey)}
                   >
-                    {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showApiKey ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
                   </Button>
                 </div>
                 <p className="text-xs text-slate-500">
@@ -225,7 +252,9 @@ export default function SettingsPage() {
                 <Input
                   id="difyBaseUrl"
                   value={formData.difyBaseUrl}
-                  onChange={(e) => setFormData({ ...formData, difyBaseUrl: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, difyBaseUrl: e.target.value })
+                  }
                   placeholder="https://api.dify.ai/v1"
                 />
                 <p className="text-xs text-slate-500">
@@ -237,12 +266,16 @@ export default function SettingsPage() {
                 {formData.difyApiKey ? (
                   <>
                     <CheckCircle className="h-4 w-4 text-green-500" />
-                    <span className="text-sm text-green-700">API Key 已配置</span>
+                    <span className="text-sm text-green-700">
+                      API Key 已配置
+                    </span>
                   </>
                 ) : (
                   <>
                     <AlertTriangle className="h-4 w-4 text-amber-500" />
-                    <span className="text-sm text-amber-700">请配置 API Key 以启用 AI 功能</span>
+                    <span className="text-sm text-amber-700">
+                      请配置 API Key 以启用 AI 功能
+                    </span>
                   </>
                 )}
               </div>
@@ -256,9 +289,7 @@ export default function SettingsPage() {
                 <Building className="h-5 w-5 text-slate-600" />
                 基本设置
               </CardTitle>
-              <CardDescription>
-                设置公司和品牌信息
-              </CardDescription>
+              <CardDescription>设置公司和品牌信息</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -266,7 +297,9 @@ export default function SettingsPage() {
                 <Input
                   id="companyName"
                   value={formData.companyName}
-                  onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, companyName: e.target.value })
+                  }
                   placeholder="您的公司名称"
                 />
               </div>
@@ -276,7 +309,9 @@ export default function SettingsPage() {
                 <Input
                   id="defaultBrand"
                   value={formData.defaultBrand}
-                  onChange={(e) => setFormData({ ...formData, defaultBrand: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, defaultBrand: e.target.value })
+                  }
                   placeholder="默认监测的品牌名称"
                 />
                 <p className="text-xs text-slate-500">
@@ -293,9 +328,7 @@ export default function SettingsPage() {
                 <Radar className="h-5 w-5 text-slate-600" />
                 监测设置
               </CardTitle>
-              <CardDescription>
-                配置 AI 搜索监测参数
-              </CardDescription>
+              <CardDescription>配置 AI 搜索监测参数</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -316,7 +349,9 @@ export default function SettingsPage() {
                       >
                         <div className="flex items-center gap-2">
                           <span className="text-lg">{config.icon}</span>
-                          <span className="font-medium text-sm">{config.name}</span>
+                          <span className="font-medium text-sm">
+                            {config.name}
+                          </span>
                           {isSelected && (
                             <CheckCircle className="h-4 w-4 text-blue-500 ml-auto" />
                           )}
@@ -356,9 +391,7 @@ export default function SettingsPage() {
                 <Palette className="h-5 w-5 text-slate-600" />
                 界面设置
               </CardTitle>
-              <CardDescription>
-                自定义界面显示偏好
-              </CardDescription>
+              <CardDescription>自定义界面显示偏好</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
@@ -412,9 +445,7 @@ export default function SettingsPage() {
                 <Database className="h-5 w-5 text-slate-600" />
                 数据概览
               </CardTitle>
-              <CardDescription>
-                本地存储数据统计
-              </CardDescription>
+              <CardDescription>本地存储数据统计</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex items-center justify-between p-2 bg-slate-50 rounded">
@@ -445,9 +476,9 @@ export default function SettingsPage() {
                 <span className="text-sm text-slate-600">工作流任务</span>
                 <Badge variant="secondary">{dataStats.workflowTasks}</Badge>
               </div>
-              
+
               <Separator />
-              
+
               <div className="flex items-center justify-between p-2 font-medium">
                 <span className="text-slate-900">总计</span>
                 <Badge>{totalRecords} 条记录</Badge>
@@ -462,9 +493,7 @@ export default function SettingsPage() {
                 <Download className="h-5 w-5 text-slate-600" />
                 数据导出
               </CardTitle>
-              <CardDescription>
-                导出数据为 CSV 格式
-              </CardDescription>
+              <CardDescription>导出数据为 CSV 格式</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               <Button
@@ -550,9 +579,7 @@ export default function SettingsPage() {
                 <AlertTriangle className="h-5 w-5" />
                 危险操作
               </CardTitle>
-              <CardDescription>
-                以下操作不可撤销，请谨慎操作
-              </CardDescription>
+              <CardDescription>以下操作不可撤销，请谨慎操作</CardDescription>
             </CardHeader>
             <CardContent>
               <Button
@@ -576,11 +603,11 @@ export default function SettingsPage() {
                 <div className="flex items-center justify-center w-12 h-12 rounded-full bg-slate-100 mx-auto mb-3">
                   <Globe className="h-6 w-6 text-slate-600" />
                 </div>
-                <h3 className="font-semibold text-slate-900">GEO Nexus Platform</h3>
+                <h3 className="font-semibold text-slate-900">
+                  GEO Nexus Platform
+                </h3>
                 <p className="text-sm text-slate-500">v1.0.0</p>
-                <p className="text-xs text-slate-400 mt-2">
-                  © 2026 GEO Nexus
-                </p>
+                <p className="text-xs text-slate-400 mt-2">© 2026 GEO Nexus</p>
               </div>
             </CardContent>
           </Card>
@@ -600,9 +627,7 @@ export default function SettingsPage() {
             <Button variant="outline" onClick={() => setResetDialogOpen(false)}>
               取消
             </Button>
-            <Button onClick={handleReset}>
-              确认重置
-            </Button>
+            <Button onClick={handleReset}>确认重置</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -630,7 +655,10 @@ export default function SettingsPage() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setClearDataDialogOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setClearDataDialogOpen(false)}
+            >
               取消
             </Button>
             <Button variant="destructive" onClick={handleClearAllData}>

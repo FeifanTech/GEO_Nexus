@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { getUserIdOrNull, unauthorizedResponse } from "@/lib/api-auth";
 
 /**
  * 统一 Dify API 路由
@@ -34,7 +35,7 @@ type AppType = "workflow" | "chat" | "completion";
 function getAppType(_taskType: string): AppType {
   // 使用 Workflow 模式匹配 GEO_Nexus.yml
   // 如果你的 Dify 应用是 Chatflow 类型，改为 "chat"
-  return "chat";  // 临时改为 chat 模式，支持 Chatflow/Agent 应用
+  return "chat"; // 临时改为 chat 模式，支持 Chatflow/Agent 应用
 }
 
 function getEndpoint(appType: AppType): string {
@@ -46,7 +47,7 @@ function getEndpoint(appType: AppType): string {
 export interface UnifiedRequestBody {
   task_type: string;
   inputs: Record<string, string>;
-  query?: string;  // Chat 模式需要
+  query?: string; // Chat 模式需要
   user: string;
   conversation_id?: string;
   response_mode?: "streaming" | "blocking";
@@ -57,6 +58,11 @@ export interface UnifiedRequestBody {
 
 export async function POST(request: NextRequest) {
   try {
+    const userId = await getUserIdOrNull();
+    if (!userId) {
+      return unauthorizedResponse();
+    }
+
     const body: UnifiedRequestBody = await request.json();
 
     // 优先使用请求中的 API Key，回退到环境变量
@@ -67,7 +73,8 @@ export async function POST(request: NextRequest) {
       return new Response(
         JSON.stringify({
           error: "DIFY_API_KEY is not configured",
-          message: "请在设置页面配置 Dify API Key，或在环境变量中设置 DIFY_API_KEY"
+          message:
+            "请在设置页面配置 Dify API Key，或在环境变量中设置 DIFY_API_KEY",
         }),
         {
           status: 500,
@@ -75,15 +82,12 @@ export async function POST(request: NextRequest) {
         }
       );
     }
-    
+
     if (!body.task_type) {
-      return new Response(
-        JSON.stringify({ error: "task_type is required" }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        }
-      );
+      return new Response(JSON.stringify({ error: "task_type is required" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
     const appType = getAppType(body.task_type);
@@ -93,7 +97,7 @@ export async function POST(request: NextRequest) {
     const requestBody: Record<string, unknown> = {
       inputs: {
         ...body.inputs,
-        task_type: body.task_type,  // 将 task_type 传给 Dify workflow
+        task_type: body.task_type, // 将 task_type 传给 Dify workflow
       },
       user: body.user,
       response_mode: body.response_mode || "streaming",
@@ -102,7 +106,7 @@ export async function POST(request: NextRequest) {
     // Workflow 模式：将 query 也放入 inputs
     if (appType === "workflow" && body.query) {
       requestBody.inputs = {
-        ...requestBody.inputs as Record<string, unknown>,
+        ...(requestBody.inputs as Record<string, unknown>),
         query: body.query,
       };
     }
@@ -115,7 +119,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    console.log(`[Dify API] Task: ${body.task_type}, Type: ${appType}, Endpoint: ${endpoint}`);
+    console.log(
+      `[Dify API] Task: ${body.task_type}, Type: ${appType}, Endpoint: ${endpoint}`
+    );
 
     const response = await fetch(`${baseUrl}${endpoint}`, {
       method: "POST",

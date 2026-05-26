@@ -2,7 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { useCompetitorStore } from "@/store/useCompetitorStore";
-import { Competitor, CompetitorFormData, SALES_PLATFORMS } from "@/types/competitor";
+import {
+  Competitor,
+  CompetitorFormData,
+  SALES_PLATFORMS,
+} from "@/types/competitor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,17 +52,15 @@ const emptyFormData: CompetitorFormData = {
 
 export default function CompetitorsPage() {
   const { toast } = useToast();
-  const {
-    competitors,
-    addCompetitor,
-    updateCompetitor,
-    deleteCompetitor,
-  } = useCompetitorStore();
+  const { competitors, addCompetitor, updateCompetitor, deleteCompetitor } =
+    useCompetitorStore();
 
   const [mounted, setMounted] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingCompetitor, setEditingCompetitor] = useState<Competitor | null>(null);
+  const [editingCompetitor, setEditingCompetitor] = useState<Competitor | null>(
+    null
+  );
   const [formData, setFormData] = useState<CompetitorFormData>(emptyFormData);
 
   // Temp inputs for array fields
@@ -77,7 +79,9 @@ export default function CompetitorsPage() {
   );
 
   // Get unique categories
-  const categories = Array.from(new Set(competitors.map((c) => c.category).filter(Boolean)));
+  const categories = Array.from(
+    new Set(competitors.map((c) => c.category).filter(Boolean))
+  );
 
   // Reset form
   const resetForm = () => {
@@ -110,7 +114,7 @@ export default function CompetitorsPage() {
   };
 
   // Save competitor
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!formData.name.trim()) {
       toast({
         title: "请输入竞品名称",
@@ -120,10 +124,14 @@ export default function CompetitorsPage() {
     }
 
     if (editingCompetitor) {
-      updateCompetitor(editingCompetitor.id, formData);
+      await updateCompetitor(editingCompetitor.id, formData);
       toast({ title: "竞品信息已更新" });
     } else {
-      addCompetitor(formData);
+      const id = await addCompetitor(formData);
+      if (!id) {
+        toast({ title: "添加失败", variant: "destructive" });
+        return;
+      }
       toast({ title: "竞品已添加" });
     }
 
@@ -193,9 +201,7 @@ export default function CompetitorsPage() {
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">
             竞品管理
           </h1>
-          <p className="mt-1 text-slate-500">
-            管理竞品信息，分析竞争优劣势
-          </p>
+          <p className="mt-1 text-slate-500">管理竞品信息，分析竞争优劣势</p>
         </div>
         <Button onClick={handleNewCompetitor} className="gap-2">
           <Plus className="h-4 w-4" />
@@ -267,8 +273,10 @@ export default function CompetitorsPage() {
                 <p className="text-2xl font-bold">
                   {competitors.length > 0
                     ? (
-                        competitors.reduce((acc, c) => acc + c.advantages.length, 0) /
-                        competitors.length
+                        competitors.reduce(
+                          (acc, c) => acc + c.advantages.length,
+                          0
+                        ) / competitors.length
                       ).toFixed(1)
                     : "0"}
                 </p>
@@ -343,7 +351,10 @@ export default function CompetitorsPage() {
                     </p>
                     <div className="flex flex-wrap gap-1">
                       {competitor.advantages.slice(0, 3).map((adv, i) => (
-                        <Badge key={i} className="bg-green-50 text-green-700 text-xs">
+                        <Badge
+                          key={i}
+                          className="bg-green-50 text-green-700 text-xs"
+                        >
                           {adv}
                         </Badge>
                       ))}
@@ -365,7 +376,10 @@ export default function CompetitorsPage() {
                     </p>
                     <div className="flex flex-wrap gap-1">
                       {competitor.disadvantages.slice(0, 3).map((dis, i) => (
-                        <Badge key={i} className="bg-red-50 text-red-700 text-xs">
+                        <Badge
+                          key={i}
+                          className="bg-red-50 text-red-700 text-xs"
+                        >
                           {dis}
                         </Badge>
                       ))}
@@ -447,7 +461,10 @@ export default function CompetitorsPage() {
                   id="category"
                   value={formData.category}
                   onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, category: e.target.value }))
+                    setFormData((prev) => ({
+                      ...prev,
+                      category: e.target.value,
+                    }))
                   }
                   placeholder="例如：护肤品"
                   list="category-suggestions"
@@ -467,7 +484,10 @@ export default function CompetitorsPage() {
                   id="priceRange"
                   value={formData.priceRange}
                   onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, priceRange: e.target.value }))
+                    setFormData((prev) => ({
+                      ...prev,
+                      priceRange: e.target.value,
+                    }))
                   }
                   placeholder="例如：¥199-299"
                 />
@@ -478,7 +498,10 @@ export default function CompetitorsPage() {
                   id="targetAudience"
                   value={formData.targetAudience}
                   onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, targetAudience: e.target.value }))
+                    setFormData((prev) => ({
+                      ...prev,
+                      targetAudience: e.target.value,
+                    }))
                   }
                   placeholder="例如：25-35岁女性"
                 />
@@ -495,7 +518,10 @@ export default function CompetitorsPage() {
               </Label>
               <div className="flex flex-wrap gap-2 mb-2">
                 {formData.advantages.map((adv, index) => (
-                  <Badge key={index} className="bg-green-50 text-green-700 gap-1">
+                  <Badge
+                    key={index}
+                    className="bg-green-50 text-green-700 gap-1"
+                  >
                     {adv}
                     <button onClick={() => removeAdvantage(index)}>
                       <X className="h-3 w-3" />
@@ -549,7 +575,11 @@ export default function CompetitorsPage() {
                     }
                   }}
                 />
-                <Button type="button" variant="outline" onClick={addDisadvantage}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={addDisadvantage}
+                >
                   <Plus className="h-4 w-4" />
                 </Button>
               </div>
@@ -567,7 +597,11 @@ export default function CompetitorsPage() {
                 {SALES_PLATFORMS.map((platform) => (
                   <Badge
                     key={platform}
-                    variant={formData.mainPlatforms.includes(platform) ? "default" : "outline"}
+                    variant={
+                      formData.mainPlatforms.includes(platform)
+                        ? "default"
+                        : "outline"
+                    }
                     className="cursor-pointer"
                     onClick={() => togglePlatform(platform)}
                   >

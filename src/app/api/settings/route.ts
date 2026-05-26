@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@/generated/prisma";
 import { prisma } from "@/lib/prisma";
 import { getUserIdOrNull, unauthorizedResponse } from "@/lib/api-auth";
 import {
@@ -69,13 +70,13 @@ export async function PUT(request: NextRequest) {
         difyApiKey: dbPayload.difyApiKey,
         language: dbPayload.language ?? DEFAULT_SETTINGS.language,
         theme: dbPayload.theme ?? DEFAULT_SETTINGS.theme,
-        notifications,
+        notifications: notifications as Prisma.InputJsonValue,
       },
       update: {
         difyApiKey: dbPayload.difyApiKey,
         language: dbPayload.language,
         theme: dbPayload.theme,
-        notifications,
+        notifications: notifications as Prisma.InputJsonValue,
       },
     });
 

@@ -23,9 +23,9 @@
 
 | Phase | 内容 | 状态 | 完成日期 |
 |-------|------|------|----------|
-| 0 | project.md、README、分支 | 🔄 进行中 | |
-| 1 | NextAuth、注册、middleware、API 鉴权 | ⬜ 待开始 | |
-| 2 | 全部 Store → API，移除 persist | ⬜ 待开始 | |
+| 0 | project.md、README、分支 | ✅ 完成 | 2026-05-26 |
+| 1 | NextAuth、注册、middleware、API 鉴权 | ✅ 完成 | 2026-05-26 |
+| 2 | 全部 Store → API，移除 persist | ✅ 完成 | 2026-05-26 |
 | 3 | Dify Workflow 对齐 | ⬜ 待开始 | |
 | 4 | 种子数据、通用部署说明、交付清单 | ⬜ 待开始 | |
 
@@ -35,39 +35,43 @@
 
 ### Phase 0 — 基线
 - [x] 创建 `project.md`
-- [ ] README 指向 `project.md`
-- [ ] 分支 `feat/first-customer-delivery`
+- [x] README 指向 `project.md`
+- [x] 分支 `feat/first-customer-delivery`
 
 ### Phase 1 — 认证
-- [ ] 安装 `next-auth`、`@auth/prisma-adapter`、`bcryptjs`
-- [ ] `src/auth.ts` + `/api/auth/[...nextauth]`
-- [ ] `POST /api/auth/register`
-- [ ] `/login`、`/register` 页面
-- [ ] `middleware.ts` 保护业务路由
-- [ ] `requireUserId()` 替换全部 `getTempUserId()`
-- [ ] 删除 `auth-temp.ts`
-- [ ] AppShell：登录页不显示 Sidebar
+- [x] 安装 `next-auth`、`@auth/prisma-adapter`、`bcryptjs`
+- [x] `src/auth.ts` + `/api/auth/[...nextauth]`
+- [x] `POST /api/auth/register`
+- [x] `/login`、`/register` 页面（login 已包 Suspense）
+- [x] `middleware.ts` 保护业务路由（页面重定向 / API 返回 401）
+- [x] `getUserIdOrNull()` / `requireUserId()` 用于全部业务 API
+- [x] `/api/dify` 鉴权
+- [x] 删除 `auth-temp.ts`
+- [x] AppShell：登录页不显示 Sidebar
+- [x] `api-client` 401 跳转登录
+- [x] `.env.example` 增加 `AUTH_SECRET`
+- [x] `npm run type-check` / `npm run build` 通过
 
 ### Phase 2 — 数据入库
-- [ ] `useCompetitorStore` → `/api/competitors`
-- [ ] `useQueryStore` → `/api/queries`
-- [ ] `useTaskStore` → `/api/tasks`
-- [ ] `useMonitorStore` → `/api/monitor-tasks`
-- [ ] 新增 `/api/diagnosis-records` + `useDiagnosisStore`
-- [ ] 新增 `/api/content-records` + `useContentStore`
-- [ ] 新增 `/api/settings` + `useSettingsStore`
-- [ ] 移除全部 `zustand/persist` 与业务 `localStorage`
-- [ ] Onboarding 状态写入 `UserSettings`
+- [x] `useCompetitorStore` → `/api/competitors`
+- [x] `useQueryStore` → `/api/queries`
+- [x] `useTaskStore` → `/api/tasks`
+- [x] `useMonitorStore` → `/api/monitor-tasks`
+- [x] `/api/diagnosis-records` + `useDiagnosisStore`
+- [x] `/api/content-records` + `useContentStore`
+- [x] `/api/settings` + `useSettingsStore`
+- [x] 移除全部 `zustand/persist` 与业务 `localStorage`
+- [x] Onboarding 状态写入 `UserSettings`
+- [x] 设置页「清除数据」→ `DELETE /api/user/data`
 
 ### Phase 3 — Dify
 - [ ] `route.ts` 固定 `workflow` + `/workflows/run`
-- [ ] 从 DB 读取 `difyApiKey` / `difyBaseUrl`
+- [ ] 从 DB 读取 `difyApiKey` / `difyBaseUrl`（禁止前端传 Key 为主路径）
 - [ ] 三类任务联调通过
 
 ### Phase 4 — 交付
 - [ ] `scripts/seed.ts` 演示数据
-- [ ] `docs/DEPLOYMENT.md` 或本文件「部署」章节
-- [ ] `npm run build` 通过
+- [ ] 本文件「部署」章节完善
 - [ ] 交付验收清单签字项
 
 ---
@@ -78,6 +82,7 @@
 |------|------|
 | 2026-05-26 | 进度统一维护 `project.md`；认证用 NextAuth Credentials + JWT |
 | 2026-05-26 | Dify 与 `GEO_Nexus.yml` 对齐为 Workflow 模式 |
+| 2026-05-26 | 未登录访问 `/api/*` 返回 401 JSON，不重定向 |
 
 ---
 
@@ -98,20 +103,37 @@
 
 ---
 
-## 七、通用部署要点（摘要）
+## 七、环境变量（交付必填）
 
-详见 Phase 4 展开的「部署」章节。
+```bash
+DATABASE_URL=          # Supabase / PostgreSQL
+DIRECT_URL=              # Prisma migrate 用（可与 DATABASE_URL 相同）
+AUTH_SECRET=             # openssl rand -base64 32
+NEXTAUTH_URL=            # 生产站点 URL，如 https://geo.example.com
+```
 
-1. **环境变量**：`DATABASE_URL`、`DIRECT_URL`、`NEXTAUTH_SECRET`、`NEXTAUTH_URL`
-2. **构建**：`npm ci && npm run db:generate && npm run build`
-3. **迁移**：`npm run db:push` 或 `db:migrate`
-4. **进程**：`npm start`（端口 3000）或 Docker
-5. **反向代理**：Nginx/Caddy 配置 HTTPS 与 `NEXTAUTH_URL`
+可选（Phase 3 后 Dify Key 以数据库为准）：
+
+```bash
+DIFY_API_BASE_URL=https://api.dify.ai/v1
+```
 
 ---
 
-## 八、变更日志
+## 八、通用部署要点
+
+1. **安装**：`npm ci && npm run db:generate && npm run build`
+2. **迁移**：`npm run db:push` 或 `npm run db:migrate`
+3. **启动**：`npm start`（默认 3000）或 Docker
+4. **反向代理**：Nginx/Caddy 配置 HTTPS；`NEXTAUTH_URL` 必须与对外 URL 一致
+5. **首账号**：访问 `/register` 注册；或使用 Phase 4 `npm run db:seed`
+
+---
+
+## 九、变更日志
 
 | 日期 | 摘要 |
 |------|------|
 | 2026-05-26 | 创建 `project.md`，确认需求，开工 `feat/first-customer-delivery` |
+| 2026-05-26 | 提交 d4b64f2：NextAuth、Store 迁 API、project.md |
+| 2026-05-26 | **Phase 1 收尾**：删 auth-temp、middleware API 401、Dify 鉴权、设置页清库走 API、build 通过 |

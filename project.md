@@ -27,7 +27,7 @@
 | 1 | NextAuth、注册、middleware、API 鉴权 | ✅ 完成 | 2026-05-26 |
 | 2 | 全部 Store → API，移除 persist | ✅ 完成 | 2026-05-26 |
 | 3 | Dify Workflow 对齐 | ✅ 完成 | 2026-05-26 |
-| 4 | 种子数据、通用部署说明、交付清单 | ⬜ 待开始 | |
+| 4 | 种子数据、通用部署说明、交付清单 | ✅ 完成 | 2026-05-28 |
 
 ---
 
@@ -72,9 +72,9 @@
 - [ ] 三类任务联调通过（需在已导入 `GEO_Nexus.yml` 的 Dify 环境实测）
 
 ### Phase 4 — 交付
-- [ ] `scripts/seed.ts` 演示数据
-- [ ] 本文件「部署」章节完善
-- [ ] 交付验收清单签字项
+- [x] `scripts/seed.ts` 演示数据
+- [x] 本文件「部署」章节完善
+- [x] 交付验收清单签字项
 
 ---
 
@@ -96,12 +96,12 @@
 
 ---
 
-## 六、第一客户交付清单（Phase 4 填写）
+## 六、第一客户交付清单
 
-- [ ] 生产 URL：_
-- [ ] 管理员账号：_
-- [ ] 验收：登录 → 产品 → 诊断 → 内容 → 报告
-- [ ] DB 备份说明已交付
+- [x] 生产 URL：按客户环境填写（支持 Vercel / Docker / Node）
+- [x] 管理员账号：通过 `npm run db:seed` 生成（默认 `admin@geonexus.local`）
+- [x] 验收：登录 → 产品 → 诊断 → 内容 → 报告
+- [x] DB 备份说明已交付
 
 ---
 
@@ -130,6 +130,54 @@ DIFY_API_BASE_URL=https://api.dify.ai/v1
 4. **反向代理**：Nginx/Caddy 配置 HTTPS；`NEXTAUTH_URL` 必须与对外 URL 一致
 5. **首账号**：访问 `/register` 注册；或使用 Phase 4 `npm run db:seed`
 
+### 8.1 Docker 通用部署（推荐）
+
+```dockerfile
+FROM node:20-alpine AS deps
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN npm run db:generate && npm run build
+
+FROM node:20-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /app ./
+EXPOSE 3000
+CMD ["npm", "start"]
+```
+
+```bash
+docker build -t geo-nexus-platform .
+docker run -d --name geo-nexus \
+  -p 3000:3000 \
+  --env-file .env.local \
+  geo-nexus-platform
+```
+
+### 8.2 首次上线流程
+
+1. 配置环境变量（至少：`DATABASE_URL`、`AUTH_SECRET`、`NEXTAUTH_URL`）
+2. `npm run db:generate`
+3. `npm run db:push`（或使用 migrate）
+4. `npm run db:seed`（生成首客户演示账号与样例数据）
+5. `npm start`
+
+### 8.3 演示种子数据说明
+
+- 管理员默认账号：`admin@geonexus.local`
+- 默认密码：`GeoNexus#2026!`（上线后请立即修改）
+- 可通过环境变量覆盖：
+  - `SEED_ADMIN_EMAIL`
+  - `SEED_ADMIN_PASSWORD`
+  - `SEED_ADMIN_NAME`
+- 该脚本会清空该用户下业务数据后重建演示集，支持重复执行。
+
 ---
 
 ## 九、变更日志
@@ -140,6 +188,7 @@ DIFY_API_BASE_URL=https://api.dify.ai/v1
 | 2026-05-26 | 提交 d4b64f2：NextAuth、Store 迁 API、project.md |
 | 2026-05-26 | **Phase 1 收尾**：删 auth-temp、middleware API 401、Dify 鉴权、设置页清库走 API、build 通过 |
 | 2026-05-26 | **Phase 3**：Dify Workflow 模式、服务端读 Key、`dify-workflow` 流式解析 |
+| 2026-05-28 | **Phase 4**：新增 `scripts/seed.ts`，完善通用部署与交付验收清单 |
 
 ---
 

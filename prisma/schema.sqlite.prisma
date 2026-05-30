@@ -1,0 +1,282 @@
+// Local development schema (SQLite)
+// Production uses prisma/schema.prisma (PostgreSQL / Supabase)
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== 用户认证 ====================
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  avatar        String?
+  passwordHash  String?
+  emailVerified DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts         Account[]
+  sessions         Session[]
+  teamMembers      TeamMember[]
+  ownedTeams       Team[]            @relation("TeamOwner")
+  products         Product[]
+  competitors      Competitor[]
+  tasks            Task[]
+  queries          SearchQuery[]
+  monitorTasks     MonitorTask[]
+  diagnosisRecords DiagnosisRecord[]
+  contentRecords   ContentRecord[]
+  settings         UserSettings?
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ==================== 团队 ====================
+
+model Team {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  ownerId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner   User         @relation("TeamOwner", fields: [ownerId], references: [id])
+  members TeamMember[]
+}
+
+model TeamMember {
+  id       String   @id @default(cuid())
+  userId   String
+  teamId   String
+  role     String   @default("viewer")
+  joinedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, teamId])
+}
+
+// ==================== 业务实体 ====================
+
+model Product {
+  id            String   @id @default(cuid())
+  userId        String
+  name          String
+  category      String?
+  description   String?
+  sellingPoints Json     @default("[]")
+  targetUsers   String?
+  priceRange    String?
+  competitorIds Json     @default("[]")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Competitor {
+  id            String   @id @default(cuid())
+  userId        String
+  name          String
+  description   String?
+  advantages    Json     @default("[]")
+  disadvantages Json     @default("[]")
+  channels      Json     @default("[]")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  userId      String
+  title       String
+  description String?
+  productId   String?
+  type        String
+  status      String    @default("todo")
+  priority    String    @default("medium")
+  checklist   Json      @default("[]")
+  assignee    String?
+  dueDate     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+}
+
+model SearchQuery {
+  id        String   @id @default(cuid())
+  userId    String
+  question  String
+  intent    String
+  category  String?
+  tags      Json     @default("[]")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isActive])
+}
+
+model MonitorTask {
+  id          String    @id @default(cuid())
+  userId      String
+  productId   String?
+  queryIds    Json      @default("[]")
+  targetBrand String
+  models      Json      @default("[]")
+  status      String    @default("pending")
+  results     Json      @default("[]")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  executedAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+}
+
+model DiagnosisRecord {
+  id          String   @id @default(cuid())
+  userId      String
+  productId   String?
+  productName String
+  type        String
+  query       String
+  response    String
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model ContentRecord {
+  id          String   @id @default(cuid())
+  userId      String
+  productId   String?
+  productName String
+  type        String
+  platform    String?
+  content     String
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model UserSettings {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  difyApiKey    String?
+  defaultModel  String   @default("qwen")
+  language      String   @default("zh-CN")
+  theme         String   @default("light")
+  notifications Json
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ScheduledTask {
+  id             String    @id @default(cuid())
+  userId         String
+  taskType       String
+  cronExpression String
+  enabled        Boolean   @default(true)
+  config         Json
+  lastRunAt      DateTime?
+  nextRunAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  executions TaskExecution[]
+
+  @@index([enabled])
+}
+
+model TaskExecution {
+  id              String    @id @default(cuid())
+  scheduledTaskId String
+  status          String    @default("pending")
+  startedAt       DateTime  @default(now())
+  completedAt     DateTime?
+  result          Json?
+  error           String?
+
+  scheduledTask ScheduledTask @relation(fields: [scheduledTaskId], references: [id], onDelete: Cascade)
+
+  @@index([scheduledTaskId])
+  @@index([status])
+}
+
+model ApiKey {
+  id          String    @id @default(cuid())
+  userId      String
+  name        String
+  key         String    @unique
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  permissions Json      @default("[]")
+  createdAt   DateTime  @default(now())
+
+  @@index([key])
+}

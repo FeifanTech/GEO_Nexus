@@ -11,6 +11,7 @@ import {
 } from "@/types/monitor";
 import { QUERY_INTENT_CONFIG } from "@/types/query";
 import { AIModelIcon } from "@/components/icons/AIModelIcons";
+import { DifyMarkdown } from "@/components/common/DifyMarkdown";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -1054,9 +1055,7 @@ export default function AIMonitorPage() {
                                   查看完整 AI 回复
                                 </summary>
                                 <div className="mt-2 p-3 bg-white rounded border text-sm max-h-[200px] overflow-y-auto">
-                                  <pre className="whitespace-pre-wrap text-slate-600 font-sans">
-                                    {result.fullResponse}
-                                  </pre>
+                                  <DifyMarkdown content={result.fullResponse} />
                                 </div>
                               </details>
                             )}

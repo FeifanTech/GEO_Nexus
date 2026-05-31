@@ -113,6 +113,82 @@ function parseSSEEvent(line: string): DifyStreamEvent | null {
 
 // ============ Stream Handler ============
 
+interface StreamState {
+  fullContent: string;
+  isFirstChunk: boolean;
+  conversationId?: string;
+}
+
+function applyStreamEvent(
+  event: DifyStreamEvent,
+  state: StreamState,
+  callbacks: StreamCallbacks
+): void {
+  if (event.event === "error") {
+    throw new Error(
+      (event as unknown as { message?: string }).message ||
+        "Stream error from Dify"
+    );
+  }
+
+  if (event.event === "text_chunk" && event.data?.text) {
+    state.fullContent += event.data.text;
+    callbacks.onMessage?.(event.data.text, state.isFirstChunk);
+    state.isFirstChunk = false;
+  }
+
+  if (event.event === "message" || event.event === "agent_message") {
+    if (event.answer) {
+      state.fullContent += event.answer;
+      callbacks.onMessage?.(event.answer, state.isFirstChunk);
+      state.isFirstChunk = false;
+    }
+    if (event.conversation_id) {
+      state.conversationId = event.conversation_id;
+    }
+  }
+
+  if (event.event === "workflow_finished") {
+    const outputs = event.data?.outputs;
+    const finalText = extractWorkflowText(outputs);
+    if (finalText && finalText.length > state.fullContent.length) {
+      const delta = finalText.slice(state.fullContent.length);
+      if (delta) {
+        state.fullContent += delta;
+        callbacks.onMessage?.(delta, state.isFirstChunk);
+        state.isFirstChunk = false;
+      }
+    } else if (finalText && !state.fullContent) {
+      state.fullContent = finalText;
+      callbacks.onMessage?.(finalText, true);
+      state.isFirstChunk = false;
+    }
+    if (event.workflow_run_id) {
+      state.conversationId = event.workflow_run_id;
+    }
+  }
+
+  if (event.event === "message_end" && event.conversation_id) {
+    state.conversationId = event.conversation_id;
+  }
+}
+
+function processSSELines(
+  lines: string[],
+  state: StreamState,
+  callbacks: StreamCallbacks
+): void {
+  for (const rawLine of lines) {
+    const line = rawLine.replace(/\r$/, "").trim();
+    if (!line) continue;
+
+    const event = parseSSEEvent(line);
+    if (!event) continue;
+
+    applyStreamEvent(event, state, callbacks);
+  }
+}
+
 async function handleStream(
   response: Response,
   callbacks: StreamCallbacks
@@ -124,9 +200,10 @@ async function handleStream(
 
   const decoder = new TextDecoder();
   let buffer = "";
-  let fullContent = "";
-  let isFirstChunk = true;
-  let conversationId: string | undefined;
+  const state: StreamState = {
+    fullContent: "",
+    isFirstChunk: true,
+  };
 
   try {
     while (true) {
@@ -134,20 +211,7 @@ async function handleStream(
 
       if (done) {
         if (buffer.trim()) {
-          const lines = buffer.split("\n");
-          for (const line of lines) {
-            if (line.trim()) {
-              const event = parseSSEEvent(line);
-              if (event?.answer) {
-                fullContent += event.answer;
-                callbacks.onMessage?.(event.answer, isFirstChunk);
-                isFirstChunk = false;
-              }
-              if (event?.conversation_id) {
-                conversationId = event.conversation_id;
-              }
-            }
-          }
+          processSSELines(buffer.split("\n"), state, callbacks);
         }
         break;
       }
@@ -155,66 +219,16 @@ async function handleStream(
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split("\n");
       buffer = lines.pop() || "";
-
-      for (const line of lines) {
-        if (!line.trim()) continue;
-
-        const event = parseSSEEvent(line);
-        if (!event) continue;
-
-        if (event.event === "error") {
-          throw new Error(
-            (event as unknown as { message?: string }).message ||
-              "Stream error from Dify"
-          );
-        }
-
-        if (event.event === "text_chunk" && event.data?.text) {
-          fullContent += event.data.text;
-          callbacks.onMessage?.(event.data.text, isFirstChunk);
-          isFirstChunk = false;
-        }
-
-        if (event.event === "message" || event.event === "agent_message") {
-          if (event.answer) {
-            fullContent += event.answer;
-            callbacks.onMessage?.(event.answer, isFirstChunk);
-            isFirstChunk = false;
-          }
-          if (event.conversation_id) {
-            conversationId = event.conversation_id;
-          }
-        }
-
-        if (event.event === "workflow_finished") {
-          const outputs = event.data?.outputs;
-          const finalText = extractWorkflowText(outputs);
-          if (finalText && finalText.length > fullContent.length) {
-            const delta = finalText.slice(fullContent.length);
-            if (delta) {
-              fullContent += delta;
-              callbacks.onMessage?.(delta, isFirstChunk);
-              isFirstChunk = false;
-            }
-          } else if (finalText && !fullContent) {
-            fullContent = finalText;
-            callbacks.onMessage?.(finalText, true);
-            isFirstChunk = false;
-          }
-          if (event.workflow_run_id) {
-            conversationId = event.workflow_run_id;
-          }
-        }
-
-        if (event.event === "message_end") {
-          if (event.conversation_id) {
-            conversationId = event.conversation_id;
-          }
-        }
-      }
+      processSSELines(lines, state, callbacks);
     }
 
-    callbacks.onComplete?.(fullContent, conversationId);
+    if (!state.fullContent.trim()) {
+      throw new Error(
+        "Dify 工作流未返回内容，请检查工作流是否已发布且输出节点正常"
+      );
+    }
+
+    callbacks.onComplete?.(state.fullContent, state.conversationId);
   } catch (error) {
     callbacks.onError?.(
       error instanceof Error ? error : new Error("Unknown error")

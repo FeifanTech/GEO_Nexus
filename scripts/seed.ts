@@ -260,8 +260,28 @@ async function seedBusinessData(userId: string) {
   });
 }
 
+async function logDatabaseTarget() {
+  const dbs = await prisma.$queryRaw<
+    Array<{ seq: bigint; name: string; file: string }>
+  >`PRAGMA database_list`;
+  const main = dbs.find((db) => db.name === "main");
+  console.log(
+    `   Database: ${main?.file ?? process.env.DATABASE_URL ?? "unknown"}`
+  );
+}
+
 async function main() {
   console.log("🌱 Start seeding first-customer demo data...");
+
+  const dbUrl = process.env.DATABASE_URL ?? "";
+  if (dbUrl.startsWith("prisma+") || dbUrl.startsWith("postgresql://")) {
+    console.error(
+      "❌ 当前 DATABASE_URL 指向 PostgreSQL，本地请使用: npm run db:local:seed"
+    );
+    process.exit(1);
+  }
+
+  await logDatabaseTarget();
 
   const user = await ensureAdminUser();
   await clearUserBusinessData(user.id);

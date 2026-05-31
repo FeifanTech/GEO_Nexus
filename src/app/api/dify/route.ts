@@ -93,10 +93,14 @@ export async function POST(request: NextRequest) {
     if (!response.ok) {
       const errorText = await response.text();
       console.error("Dify Workflow error:", errorText);
+      const isUnauthorized = response.status === 401;
       return new Response(
         JSON.stringify({
-          error: "Dify API error",
+          error: isUnauthorized ? "Dify API Key 无效" : "Dify API error",
           status: response.status,
+          message: isUnauthorized
+            ? "请在 Dify 控制台确认已导入并发布 GEO_Nexus 工作流，然后在「系统设置」更新有效的 API Key（Workflow 类型应用的 app- 密钥）。若使用私有化部署，请同时检查 API Base URL。"
+            : undefined,
           details: errorText,
         }),
         {
@@ -110,8 +114,9 @@ export async function POST(request: NextRequest) {
       return new Response(response.body, {
         headers: {
           "Content-Type": "text/event-stream",
-          "Cache-Control": "no-cache",
+          "Cache-Control": "no-cache, no-transform",
           Connection: "keep-alive",
+          "X-Accel-Buffering": "no",
         },
       });
     }

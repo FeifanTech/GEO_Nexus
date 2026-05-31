@@ -17,6 +17,14 @@ if [ ! -f .env.local ]; then
   echo "    已生成 AUTH_SECRET / NEXTAUTH_SECRET"
 else
   echo "==> 检测到已有 .env.local，跳过创建"
+  if grep -q 'DATABASE_URL="file:./prisma/dev.db"' .env.local 2>/dev/null; then
+    if [[ "$(uname)" == "Darwin" ]]; then
+      sed -i '' 's|DATABASE_URL="file:./prisma/dev.db"|DATABASE_URL="file:./dev.db"|g' .env.local
+    else
+      sed -i 's|DATABASE_URL="file:./prisma/dev.db"|DATABASE_URL="file:./dev.db"|g' .env.local
+    fi
+    echo "    已修正 DATABASE_URL 为 file:./dev.db"
+  fi
   if ! grep -q '^DATABASE_URL=' .env.local; then
     echo 'DATABASE_URL="file:./dev.db"' >> .env.local
     echo "    已追加 DATABASE_URL (SQLite)"

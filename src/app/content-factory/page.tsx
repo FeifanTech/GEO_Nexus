@@ -5,6 +5,7 @@ import { useProductStore } from "@/store/useProductStore";
 import { useContentStore } from "@/store/useContentStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { generateContent, createStreamHandler } from "@/lib/dify-client";
+import { DifyMarkdown } from "@/components/common/DifyMarkdown";
 import { ContentType, CONTENT_TYPE_CONFIG } from "@/types/content";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -626,14 +627,14 @@ export default function ContentFactoryPage() {
                   </div>
                 ) : generatedContent || isGenerating ? (
                   <div className="min-h-[200px] p-4 bg-slate-50 rounded-lg border">
-                    <div className="prose prose-sm max-w-none whitespace-pre-wrap">
-                      {generatedContent || (
-                        <span className="text-slate-400">等待生成...</span>
-                      )}
-                      {isGenerating && (
-                        <span className="inline-block w-2 h-4 ml-0.5 bg-slate-400 animate-pulse" />
-                      )}
-                    </div>
+                    {generatedContent ? (
+                      <DifyMarkdown content={generatedContent} />
+                    ) : (
+                      <span className="text-slate-400">等待生成...</span>
+                    )}
+                    {isGenerating && (
+                      <span className="inline-block w-2 h-4 ml-0.5 bg-slate-400 animate-pulse" />
+                    )}
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -800,9 +801,10 @@ export default function ContentFactoryPage() {
                             )}
                           </Button>
                         </div>
-                        <p className="text-sm text-slate-700 whitespace-pre-wrap">
-                          {review.content}
-                        </p>
+                        <DifyMarkdown
+                          content={review.content}
+                          className="prose-p:text-sm"
+                        />
                       </div>
                     ))}
                   </div>
@@ -937,14 +939,14 @@ export default function ContentFactoryPage() {
                   </div>
                 ) : generatedContent || isGenerating ? (
                   <div className="min-h-[300px] p-4 bg-slate-50 rounded-lg border">
-                    <div className="prose prose-sm max-w-none whitespace-pre-wrap">
-                      {generatedContent || (
-                        <span className="text-slate-400">等待生成...</span>
-                      )}
-                      {isGenerating && (
-                        <span className="inline-block w-2 h-4 ml-0.5 bg-slate-400 animate-pulse" />
-                      )}
-                    </div>
+                    {generatedContent ? (
+                      <DifyMarkdown content={generatedContent} />
+                    ) : (
+                      <span className="text-slate-400">等待生成...</span>
+                    )}
+                    {isGenerating && (
+                      <span className="inline-block w-2 h-4 ml-0.5 bg-slate-400 animate-pulse" />
+                    )}
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -1071,9 +1073,7 @@ export default function ContentFactoryPage() {
                           查看内容 ({record.content.length} 字符)
                         </summary>
                         <div className="mt-2 p-3 bg-slate-50 rounded-lg max-h-[200px] overflow-y-auto">
-                          <pre className="whitespace-pre-wrap text-sm text-slate-600 font-sans">
-                            {record.content}
-                          </pre>
+                          <DifyMarkdown content={record.content} />
                         </div>
                       </details>
                     </div>

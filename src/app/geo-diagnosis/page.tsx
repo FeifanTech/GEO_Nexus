@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import ReactMarkdown from "react-markdown";
+import { DifyMarkdown } from "@/components/common/DifyMarkdown";
 import { useProductStore } from "@/store/useProductStore";
 import { useDiagnosisStore } from "@/store/useDiagnosisStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
@@ -441,12 +441,10 @@ export default function GeoDiagnosisPage() {
                       ref={outputRef}
                       className="min-h-[400px] max-h-[600px] overflow-y-auto p-4 bg-slate-50 rounded-lg border border-slate-200"
                     >
-                      <article className="prose prose-slate prose-sm max-w-none">
-                        <ReactMarkdown>{diagnosisResult}</ReactMarkdown>
-                        {isRunning && (
-                          <span className="inline-block w-2 h-4 ml-0.5 bg-slate-400 animate-pulse" />
-                        )}
-                      </article>
+                      <DifyMarkdown content={diagnosisResult} />
+                      {isRunning && (
+                        <span className="inline-block w-2 h-4 ml-0.5 bg-slate-400 animate-pulse" />
+                      )}
                       {!diagnosisResult && isRunning && (
                         <div className="flex items-center gap-2 text-slate-400">
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -552,9 +550,7 @@ export default function GeoDiagnosisPage() {
                           查看诊断结果
                         </summary>
                         <div className="mt-2 p-3 bg-slate-50 rounded-lg max-h-[300px] overflow-y-auto">
-                          <article className="prose prose-slate prose-sm max-w-none">
-                            <ReactMarkdown>{record.result}</ReactMarkdown>
-                          </article>
+                          <DifyMarkdown content={record.result} />
                         </div>
                       </details>
                     </div>

@@ -9,6 +9,8 @@ import {
 } from "@/lib/settings-mapper";
 import { DEFAULT_SETTINGS } from "@/types/settings";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const userId = await getUserIdOrNull();

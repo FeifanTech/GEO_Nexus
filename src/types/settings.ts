@@ -4,19 +4,19 @@ export interface SystemSettings {
   // Dify Configuration
   difyApiKey: string;
   difyBaseUrl: string;
-  
+
   // General Settings
   companyName: string;
   defaultBrand: string;
-  
+
   // Monitoring Settings
   defaultModels: string[];
   autoExecuteOnCreate: boolean;
-  
+
   // UI Settings
   language: "zh-CN" | "en-US";
   theme: "light" | "dark" | "system";
-  
+
   // Data Settings
   dataRetentionDays: number;
 }
@@ -26,7 +26,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   difyBaseUrl: "https://api.dify.ai/v1",
   companyName: "",
   defaultBrand: "",
-  defaultModels: ["qwen", "kimi", "gpt4"],
+  defaultModels: ["qwen", "deepseek", "doubao", "kimi"],
   autoExecuteOnCreate: true,
   language: "zh-CN",
   theme: "light",

@@ -230,7 +230,6 @@ export default function ContentFactoryPage() {
             product_json: productJson,
             extra_prompt: extraPrompt,
           },
-          user: `user-${Date.now()}`,
         },
         createStreamHandler(
           setGeneratedContent,
@@ -342,7 +341,6 @@ export default function ContentFactoryPage() {
               total_reviews: reviewCount.toString(),
               scenarios: scenarioNames,
             },
-            user: `user-${Date.now()}-${i}`,
           },
           {
             onMessage: (chunk) => {

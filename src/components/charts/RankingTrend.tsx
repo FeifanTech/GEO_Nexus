@@ -15,7 +15,7 @@ import { AIModel, AI_MODEL_CONFIG } from "@/types/monitor";
 
 interface TrendDataPoint {
   date: string;
-  [key: string]: number | string | null;  // model names as keys
+  [key: string]: number | string | null; // model names as keys
 }
 
 interface RankingTrendProps {
@@ -26,16 +26,17 @@ interface RankingTrendProps {
 
 // Model colors for chart lines
 const MODEL_COLORS: Record<AIModel, string> = {
-  gpt4: "#10b981",      // emerald
-  claude: "#f97316",    // orange
-  kimi: "#6366f1",      // indigo
-  qwen: "#3b82f6",      // blue
-  wenxin: "#ef4444",    // red
-  doubao: "#06b6d4",    // cyan
-  perplexity: "#8b5cf6", // violet
+  qwen: "#3b82f6",
+  deepseek: "#0ea5e9",
+  doubao: "#06b6d4",
+  kimi: "#6366f1",
 };
 
-export function RankingTrend({ data, models, title = "排名趋势" }: RankingTrendProps) {
+export function RankingTrend({
+  data,
+  models,
+  title = "排名趋势",
+}: RankingTrendProps) {
   if (data.length === 0) {
     return (
       <Card className="bg-white border-slate-200">
@@ -59,7 +60,10 @@ export function RankingTrend({ data, models, title = "排名趋势" }: RankingTr
       <CardContent>
         <div className="h-[300px]">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+            <LineChart
+              data={data}
+              margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
               <XAxis
                 dataKey="date"
@@ -67,7 +71,7 @@ export function RankingTrend({ data, models, title = "排名趋势" }: RankingTr
                 tickLine={{ stroke: "#e2e8f0" }}
               />
               <YAxis
-                reversed  // Lower rank number = better position
+                reversed // Lower rank number = better position
                 domain={[1, 10]}
                 tick={{ fontSize: 12, fill: "#64748b" }}
                 tickLine={{ stroke: "#e2e8f0" }}
@@ -86,7 +90,8 @@ export function RankingTrend({ data, models, title = "排名趋势" }: RankingTr
                   boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
                 }}
                 formatter={(value, name) => {
-                  if (value === null || value === undefined) return ["未出现", name];
+                  if (value === null || value === undefined)
+                    return ["未出现", name];
                   return [`第 ${value} 位`, name];
                 }}
                 labelFormatter={(label) => `日期: ${label}`}
@@ -129,7 +134,10 @@ interface MentionTrendProps {
   title?: string;
 }
 
-export function MentionTrend({ data, title = "提及率趋势" }: MentionTrendProps) {
+export function MentionTrend({
+  data,
+  title = "提及率趋势",
+}: MentionTrendProps) {
   if (data.length === 0) {
     return (
       <Card className="bg-white border-slate-200">
@@ -153,12 +161,12 @@ export function MentionTrend({ data, title = "提及率趋势" }: MentionTrendPr
       <CardContent>
         <div className="h-[200px]">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+            <LineChart
+              data={data}
+              margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis
-                dataKey="date"
-                tick={{ fontSize: 12, fill: "#64748b" }}
-              />
+              <XAxis dataKey="date" tick={{ fontSize: 12, fill: "#64748b" }} />
               <YAxis
                 domain={[0, 100]}
                 tick={{ fontSize: 12, fill: "#64748b" }}
@@ -170,7 +178,10 @@ export function MentionTrend({ data, title = "提及率趋势" }: MentionTrendPr
                   border: "1px solid #e2e8f0",
                   borderRadius: "8px",
                 }}
-                formatter={(value) => [`${Number(value).toFixed(1)}%`, "提及率"]}
+                formatter={(value) => [
+                  `${Number(value).toFixed(1)}%`,
+                  "提及率",
+                ]}
               />
               <Line
                 type="monotone"
@@ -187,42 +198,4 @@ export function MentionTrend({ data, title = "提及率趋势" }: MentionTrendPr
       </CardContent>
     </Card>
   );
-}
-
-// Generate mock trend data for demo
-export function generateMockTrendData(days: number = 7): TrendDataPoint[] {
-  const data: TrendDataPoint[] = [];
-  const models: AIModel[] = ["qwen", "kimi", "wenxin"];
-  
-  for (let i = days - 1; i >= 0; i--) {
-    const date = new Date();
-    date.setDate(date.getDate() - i);
-    const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
-    
-    const point: TrendDataPoint = { date: dateStr };
-    models.forEach((model) => {
-      // Random position between 1-10, with some null values
-      const mentioned = Math.random() > 0.2;
-      point[model] = mentioned ? Math.floor(Math.random() * 8) + 1 : null;
-    });
-    data.push(point);
-  }
-  
-  return data;
-}
-
-export function generateMockMentionData(days: number = 7) {
-  const data = [];
-  for (let i = days - 1; i >= 0; i--) {
-    const date = new Date();
-    date.setDate(date.getDate() - i);
-    const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
-    
-    data.push({
-      date: dateStr,
-      mentionRate: 40 + Math.random() * 40,  // 40-80%
-      totalTests: Math.floor(Math.random() * 10) + 5,
-    });
-  }
-  return data;
 }

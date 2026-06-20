@@ -133,6 +133,17 @@ npm run dev
 
 打开浏览器访问 [http://localhost:3000](http://localhost:3000)
 
+### 从 GitHub 更新代码
+
+在**系统终端**（Terminal.app 或 iTerm）中执行以下命令，以便使用已保存的 GitHub 凭据或 SSH 密钥：
+
+```bash
+cd /path/to/GEO_Nexus   # 替换为你的项目路径
+git pull origin main
+```
+
+> 若在 IDE 内置终端中执行 `git pull` 可能因无法弹出登录而失败，请在系统自带的终端中执行上述命令。
+
 ---
 
 ## 🏗️ 技术架构

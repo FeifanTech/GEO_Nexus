@@ -166,7 +166,6 @@ export default function GeoDiagnosisPage() {
         {
           type: activeMode,
           query: prompt,
-          user: `user-${Date.now()}`,
           inputs: {
             product_name: selectedProduct.name,
             product_json: productJson,

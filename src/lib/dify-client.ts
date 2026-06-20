@@ -84,13 +84,17 @@ export interface DifyRequestParams {
   task_type: TaskType;
   inputs: Record<string, string>;
   query?: string;
-  user: string;
+  signal?: AbortSignal;
 }
 
 export interface StreamCallbacks {
   onMessage?: (content: string, isFirstChunk: boolean) => void;
-  onComplete?: (fullContent: string, conversationId?: string) => void;
-  onError?: (error: Error) => void;
+  onComplete?: (
+    fullContent: string,
+    conversationId?: string,
+    outputs?: Record<string, unknown>
+  ) => void | Promise<void>;
+  onError?: (error: Error) => void | Promise<void>;
 }
 
 import { extractWorkflowText } from "@/lib/dify-workflow";
@@ -117,6 +121,7 @@ interface StreamState {
   fullContent: string;
   isFirstChunk: boolean;
   conversationId?: string;
+  outputs?: Record<string, unknown>;
 }
 
 function applyStreamEvent(
@@ -150,6 +155,7 @@ function applyStreamEvent(
 
   if (event.event === "workflow_finished") {
     const outputs = event.data?.outputs;
+    state.outputs = outputs;
     const finalText = extractWorkflowText(outputs);
     if (finalText && finalText.length > state.fullContent.length) {
       const delta = finalText.slice(state.fullContent.length);
@@ -228,9 +234,13 @@ async function handleStream(
       );
     }
 
-    callbacks.onComplete?.(state.fullContent, state.conversationId);
+    await callbacks.onComplete?.(
+      state.fullContent,
+      state.conversationId,
+      state.outputs
+    );
   } catch (error) {
-    callbacks.onError?.(
+    await callbacks.onError?.(
       error instanceof Error ? error : new Error("Unknown error")
     );
     throw error;
@@ -248,15 +258,17 @@ export async function sendDifyRequest(
   params: DifyRequestParams,
   callbacks: StreamCallbacks
 ): Promise<void> {
+  const { signal, ...requestParams } = params;
   const response = await fetch("/api/dify", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      ...params,
+      ...requestParams,
       response_mode: "streaming",
     }),
+    signal,
   });
 
   if (!response.ok) {
@@ -273,15 +285,17 @@ export async function sendDifyRequest(
 export async function sendDifyRequestBlocking(
   params: DifyRequestParams
 ): Promise<DifyMessage> {
+  const { signal, ...requestParams } = params;
   const response = await fetch("/api/dify", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      ...params,
+      ...requestParams,
       response_mode: "blocking",
     }),
+    signal,
   });
 
   if (!response.ok) {
@@ -317,8 +331,8 @@ export async function sendDiagnosis(
   params: {
     type: "rank" | "competitor" | "sentiment";
     query: string;
-    user: string;
     inputs?: Record<string, string>;
+    signal?: AbortSignal;
   },
   callbacks: StreamCallbacks
 ): Promise<void> {
@@ -327,8 +341,8 @@ export async function sendDiagnosis(
     {
       task_type: taskType,
       query: params.query,
-      user: params.user,
       inputs: params.inputs || {},
+      signal: params.signal,
     },
     callbacks
   );
@@ -341,8 +355,8 @@ export async function generateContent(
   params: {
     type: "pdp" | "review" | "social";
     inputs: Record<string, string>;
-    user: string;
     query?: string;
+    signal?: AbortSignal;
   },
   callbacks: StreamCallbacks
 ): Promise<void> {
@@ -352,7 +366,7 @@ export async function generateContent(
       task_type: taskType,
       inputs: params.inputs,
       query: params.query,
-      user: params.user,
+      signal: params.signal,
     },
     callbacks
   );
@@ -365,8 +379,8 @@ export async function monitorSearch(
   params: {
     query: string;
     targetBrand: string;
-    models: string[];
-    user: string;
+    platform: string;
+    signal?: AbortSignal;
   },
   callbacks: StreamCallbacks
 ): Promise<void> {
@@ -376,10 +390,11 @@ export async function monitorSearch(
       query: params.query,
       inputs: {
         target_brand: params.targetBrand,
-        models: params.models.join(","),
+        platform: params.platform,
+        collection_mode: "api",
         search_query: params.query,
       },
-      user: params.user,
+      signal: params.signal,
     },
     callbacks
   );
@@ -419,7 +434,6 @@ export function createStreamHandler(
 export async function sendChatMessage(
   params: {
     query: string;
-    user: string;
     inputs?: Record<string, string>;
     conversation_id?: string;
   },
@@ -430,7 +444,7 @@ export async function sendChatMessage(
 
 /** @deprecated Use generateContent instead */
 export async function generateCompletion(
-  params: { inputs: Record<string, string>; user: string },
+  params: { inputs: Record<string, string> },
   callbacks: StreamCallbacks
 ): Promise<void> {
   return generateContent({ type: "pdp", ...params }, callbacks);

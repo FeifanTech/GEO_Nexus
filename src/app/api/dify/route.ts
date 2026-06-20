@@ -14,16 +14,47 @@ export const dynamic = "force-dynamic";
  * - monitor_search
  */
 
-if (process.env.NODE_ENV === "development") {
-  process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-}
+const TASK_TYPES = new Set([
+  "diagnosis_rank",
+  "diagnosis_competitor",
+  "diagnosis_sentiment",
+  "content_pdp",
+  "content_review",
+  "content_social",
+  "monitor_search",
+]);
 
 export interface UnifiedRequestBody {
   task_type: string;
   inputs?: Record<string, string>;
   query?: string;
-  user: string;
   response_mode?: "streaming" | "blocking";
+}
+
+function validateRequestBody(value: unknown): UnifiedRequestBody | null {
+  if (!value || typeof value !== "object") return null;
+  const body = value as Record<string, unknown>;
+
+  if (typeof body.task_type !== "string" || !TASK_TYPES.has(body.task_type)) {
+    return null;
+  }
+  if (
+    body.response_mode !== undefined &&
+    body.response_mode !== "streaming" &&
+    body.response_mode !== "blocking"
+  ) {
+    return null;
+  }
+  if (body.query !== undefined && typeof body.query !== "string") {
+    return null;
+  }
+  if (body.inputs !== undefined) {
+    if (!body.inputs || typeof body.inputs !== "object") return null;
+    const values = Object.values(body.inputs as Record<string, unknown>);
+    if (values.some((item) => typeof item !== "string")) return null;
+  }
+
+  return body as unknown as UnifiedRequestBody;
 }
 
 export async function POST(request: NextRequest) {
@@ -33,7 +64,13 @@ export async function POST(request: NextRequest) {
       return unauthorizedResponse();
     }
 
-    const body: UnifiedRequestBody = await request.json();
+    const body = validateRequestBody(await request.json());
+    if (!body) {
+      return new Response(JSON.stringify({ error: "Invalid request body" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     const { apiKey, baseUrl } = await getDifyConfigForUser(userId);
 
     if (!apiKey) {
@@ -49,36 +86,28 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!body.task_type) {
-      return new Response(JSON.stringify({ error: "task_type is required" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    if (!body.user) {
-      return new Response(JSON.stringify({ error: "user is required" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
     const inputs = buildWorkflowInputs(
       body.task_type,
       body.inputs ?? {},
       body.query
     );
+    if (!inputs.request_id) {
+      inputs.request_id = crypto.randomUUID();
+    }
+    if (!inputs.schema_version) {
+      inputs.schema_version = "1.0";
+    }
 
     const requestBody = {
       inputs,
-      user: body.user,
+      user: `geo-nexus:${userId}`,
       response_mode: body.response_mode || "streaming",
     };
 
     const endpoint = `${baseUrl}/workflows/run`;
 
     console.log(
-      `[Dify Workflow] task=${body.task_type} user=${body.user} mode=${requestBody.response_mode}`
+      `[Dify Workflow] task=${body.task_type} request=${inputs.request_id} mode=${requestBody.response_mode}`
     );
 
     const response = await fetch(endpoint, {
@@ -88,6 +117,7 @@ export async function POST(request: NextRequest) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(requestBody),
+      signal: request.signal,
     });
 
     if (!response.ok) {

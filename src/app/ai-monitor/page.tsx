@@ -50,16 +50,8 @@ import {
   Zap,
   LineChart,
 } from "lucide-react";
-import {
-  RankingTrend,
-  MentionTrend,
-  generateMockTrendData,
-  generateMockMentionData,
-} from "@/components/charts/RankingTrend";
-import {
-  GeoHealthScore,
-  generateMockHealthData,
-} from "@/components/charts/GeoHealthScore";
+import { RankingTrend, MentionTrend } from "@/components/charts/RankingTrend";
+import { GeoHealthScore } from "@/components/charts/GeoHealthScore";
 import { useMonitorExecution } from "@/hooks/useMonitorExecution";
 
 export default function AIMonitorPage() {
@@ -141,11 +133,133 @@ export default function AIMonitorPage() {
   const pendingTasksCount = getTasksByStatus("pending").length;
   const runningTasksCount = getTasksByStatus("running").length;
   const completedTasks = getTasksByStatus("completed");
+  const completedResults = completedTasks.flatMap((task) => task.results);
+  const mentionedResults = completedResults.filter(
+    (result) => result.mentioned
+  );
+  const mentionRate =
+    completedResults.length > 0
+      ? Math.round((mentionedResults.length / completedResults.length) * 100)
+      : 0;
+  const positionedResults = completedResults.filter(
+    (result) => result.position !== null
+  );
+  const averagePosition =
+    positionedResults.length > 0
+      ? positionedResults.reduce(
+          (sum, result) => sum + (result.position ?? 0),
+          0
+        ) / positionedResults.length
+      : null;
+  const positiveResults = completedResults.filter(
+    (result) => result.sentiment === "positive"
+  );
+  const sentimentScore =
+    completedResults.length > 0
+      ? Math.round((positiveResults.length / completedResults.length) * 100)
+      : 0;
+  const coverageScore =
+    DEFAULT_MONITOR_MODELS.length > 0
+      ? Math.round(
+          (new Set(completedResults.map((result) => result.model)).size /
+            DEFAULT_MONITOR_MODELS.length) *
+            100
+        )
+      : 0;
+  const positionScore =
+    averagePosition === null
+      ? 0
+      : Math.max(0, Math.round(100 - (averagePosition - 1) * 10));
+  const healthData = {
+    score: Math.round(
+      mentionRate * 0.4 +
+        positionScore * 0.3 +
+        sentimentScore * 0.2 +
+        coverageScore * 0.1
+    ),
+    breakdown: {
+      mentionRate,
+      avgPosition: positionScore,
+      sentimentScore,
+      coverageScore,
+    },
+  };
 
-  // Generate mock data for demo (replace with real data when available)
-  const trendData = generateMockTrendData(7);
-  const mentionData = generateMockMentionData(7);
-  const healthData = generateMockHealthData();
+  const tasksByDate = completedTasks.reduce<
+    Record<string, typeof completedTasks>
+  >((groups, task) => {
+    const date = task.completedAt
+      ? new Date(task.completedAt).toLocaleDateString("zh-CN", {
+          month: "numeric",
+          day: "numeric",
+        })
+      : "未知日期";
+    (groups[date] ??= []).push(task);
+    return groups;
+  }, {});
+  const trendData = Object.entries(tasksByDate).map(([date, dateTasks]) => {
+    const point: {
+      date: string;
+      [key: string]: string | number | null;
+    } = { date };
+    for (const model of DEFAULT_MONITOR_MODELS) {
+      const positions = dateTasks
+        .flatMap((task) => task.results)
+        .filter((result) => result.model === model && result.position !== null)
+        .map((result) => result.position as number);
+      point[model] =
+        positions.length > 0
+          ? Number(
+              (
+                positions.reduce((sum, position) => sum + position, 0) /
+                positions.length
+              ).toFixed(1)
+            )
+          : null;
+    }
+    return point;
+  });
+  const mentionData = Object.entries(tasksByDate).map(([date, dateTasks]) => {
+    const results = dateTasks.flatMap((task) => task.results);
+    const mentioned = results.filter((result) => result.mentioned).length;
+    return {
+      date,
+      mentionRate:
+        results.length > 0 ? Math.round((mentioned / results.length) * 100) : 0,
+      totalTests: results.length,
+    };
+  });
+
+  const modelPerformance = DEFAULT_MONITOR_MODELS.map((model) => {
+    const results = completedResults.filter((result) => result.model === model);
+    return {
+      model,
+      mentionRate:
+        results.length > 0
+          ? results.filter((result) => result.mentioned).length / results.length
+          : -1,
+    };
+  }).filter((item) => item.mentionRate >= 0);
+  const bestModel = modelPerformance.sort(
+    (a, b) => b.mentionRate - a.mentionRate
+  )[0];
+  const weekStart = new Date();
+  weekStart.setDate(weekStart.getDate() - 7);
+  const weeklyTaskCount = tasks.filter(
+    (task) => new Date(task.createdAt) >= weekStart
+  ).length;
+  const lowPerformanceQueries = completedTasks.filter((task) => {
+    const positions = task.results
+      .filter((result) => result.position !== null)
+      .map((result) => result.position as number);
+    return (
+      !task.results.some((result) => result.mentioned) ||
+      (positions.length > 0 &&
+        positions.reduce((sum, position) => sum + position, 0) /
+          positions.length >
+          5)
+    );
+  }).length;
 
   // Stats
   const stats = {
@@ -158,24 +272,7 @@ export default function AIMonitorPage() {
       return new Date(t.completedAt).toDateString() === today;
     }).length,
     activeQueries: activeQueries.length,
-    avgMentionRate:
-      tasks.length > 0
-        ? Math.round(
-            tasks
-              .filter((t) => t.status === "completed")
-              .reduce((sum, t) => {
-                const mentionedCount = t.results.filter(
-                  (r) => r.mentioned
-                ).length;
-                return (
-                  sum +
-                  (t.results.length > 0
-                    ? (mentionedCount / t.results.length) * 100
-                    : 0)
-                );
-              }, 0) / Math.max(completedTasks.length, 1)
-          )
-        : 0,
+    avgMentionRate: mentionRate,
   };
 
   const toggleModel = (model: AIModel) => {
@@ -409,7 +506,6 @@ export default function AIMonitorPage() {
             <GeoHealthScore
               score={healthData.score}
               breakdown={healthData.breakdown}
-              trend={healthData.trend}
             />
 
             {/* Quick Stats */}
@@ -421,33 +517,49 @@ export default function AIMonitorPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="p-4 bg-slate-50 rounded-lg">
                     <p className="text-sm text-slate-500 mb-1">本周监测</p>
-                    <p className="text-2xl font-bold">
-                      {Math.min(tasks.length, 15)}
-                    </p>
-                    <p className="text-xs text-green-600 mt-1">
-                      ↑ 较上周增长 12%
-                    </p>
+                    <p className="text-2xl font-bold">{weeklyTaskCount}</p>
+                    <p className="text-xs text-slate-500 mt-1">最近 7 天创建</p>
                   </div>
                   <div className="p-4 bg-slate-50 rounded-lg">
                     <p className="text-sm text-slate-500 mb-1">平均排名</p>
-                    <p className="text-2xl font-bold">#3.2</p>
-                    <p className="text-xs text-green-600 mt-1">↑ 提升 0.5 位</p>
+                    <p className="text-2xl font-bold">
+                      {averagePosition === null
+                        ? "--"
+                        : `#${averagePosition.toFixed(1)}`}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      仅统计有明确排名的结果
+                    </p>
                   </div>
                   <div className="p-4 bg-slate-50 rounded-lg">
                     <p className="text-sm text-slate-500 mb-1">最佳表现模型</p>
                     <div className="flex items-center gap-2">
-                      <AIModelIcon
-                        model="kimi"
-                        className="h-6 w-6 text-indigo-600"
-                      />
-                      <p className="text-2xl font-bold">Kimi</p>
+                      {bestModel && (
+                        <AIModelIcon
+                          model={bestModel.model}
+                          className="h-6 w-6 text-indigo-600"
+                        />
+                      )}
+                      <p className="text-2xl font-bold">
+                        {bestModel
+                          ? AI_MODEL_CONFIG[bestModel.model].name
+                          : "--"}
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1">提及率 78%</p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {bestModel
+                        ? `提及率 ${Math.round(bestModel.mentionRate * 100)}%`
+                        : "暂无完成数据"}
+                    </p>
                   </div>
                   <div className="p-4 bg-slate-50 rounded-lg">
                     <p className="text-sm text-slate-500 mb-1">待优化问题</p>
-                    <p className="text-2xl font-bold text-amber-600">3</p>
-                    <p className="text-xs text-slate-500 mt-1">排名低于预期</p>
+                    <p className="text-2xl font-bold text-amber-600">
+                      {lowPerformanceQueries}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      未提及或平均排名低于第 5 位
+                    </p>
                   </div>
                 </div>
               </CardContent>
@@ -622,7 +734,7 @@ export default function AIMonitorPage() {
           <div className="grid gap-4 lg:grid-cols-2">
             <RankingTrend
               data={trendData}
-              models={["qwen", "kimi", "wenxin"]}
+              models={DEFAULT_MONITOR_MODELS}
               title="各模型排名趋势"
             />
             <MentionTrend data={mentionData} title="品牌提及率趋势" />
@@ -633,37 +745,25 @@ export default function AIMonitorPage() {
               <CardTitle className="text-lg">趋势洞察</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
-                <div className="flex items-start gap-3 p-3 bg-green-50 rounded-lg">
-                  <CheckCircle className="h-5 w-5 text-green-600 mt-0.5" />
-                  <div>
-                    <p className="font-medium text-green-800">Kimi 表现最佳</p>
-                    <p className="text-sm text-green-700">
-                      在 Kimi 中的平均排名从第 5 位提升至第 2
-                      位，建议加强该渠道优化。
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3 p-3 bg-amber-50 rounded-lg">
-                  <AlertCircle className="h-5 w-5 text-amber-600 mt-0.5" />
-                  <div>
-                    <p className="font-medium text-amber-800">文心一言待优化</p>
-                    <p className="text-sm text-amber-700">
-                      品牌在文心一言中的提及率较低（约
-                      45%），建议增加相关内容投放。
-                    </p>
-                  </div>
-                </div>
+              {completedResults.length > 0 ? (
                 <div className="flex items-start gap-3 p-3 bg-blue-50 rounded-lg">
                   <TrendingUp className="h-5 w-5 text-blue-600 mt-0.5" />
                   <div>
-                    <p className="font-medium text-blue-800">整体趋势向好</p>
+                    <p className="font-medium text-blue-800">当前数据概览</p>
                     <p className="text-sm text-blue-700">
-                      近 7 天平均提及率从 52% 提升至 68%，GEO 优化策略初见成效。
+                      已分析 {completedResults.length}{" "}
+                      条真实监测结果，整体提及率 {mentionRate}%。
+                      {bestModel
+                        ? ` 当前提及率最高的平台是 ${AI_MODEL_CONFIG[bestModel.model].name}。`
+                        : ""}
                     </p>
                   </div>
                 </div>
-              </div>
+              ) : (
+                <p className="text-sm text-slate-500">
+                  暂无完成的监测数据，执行任务后生成真实趋势洞察。
+                </p>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
